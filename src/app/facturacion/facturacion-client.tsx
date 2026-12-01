@@ -53,6 +53,7 @@ type DriveFolderOption = {
 
 type IssuedInvoice = {
   id: string;
+  status?: "DRAFT" | "ISSUED";
   documentName: string;
   series: string;
   numberLabel?: string;
@@ -913,9 +914,12 @@ export function FacturacionClient() {
   const [driveStatus, setDriveStatus] = useState("");
   const [isDriveBusy, setIsDriveBusy] = useState(false);
   const [issuedInvoices, setIssuedInvoices] = useState<IssuedInvoice[]>([]);
+  const [draftInvoices, setDraftInvoices] = useState<IssuedInvoice[]>([]);
   const [editingInvoiceId, setEditingInvoiceId] = useState("");
   const [invoiceHistoryStatus, setInvoiceHistoryStatus] = useState("");
   const [invoiceMonthFilter, setInvoiceMonthFilter] = useState("");
+  const [invoiceClientFilter, setInvoiceClientFilter] = useState("");
+  const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<"TODOS" | "DRAFT" | "ISSUED">("TODOS");
   const [hoveredInvoiceId, setHoveredInvoiceId] = useState("");
   const [historicalPrint, setHistoricalPrint] = useState<{ form: InvoiceFormState; summary: InvoiceSummary; lines: InvoiceLineDraft[]; title: string } | null>(null);
   const baseId = useId();
@@ -955,17 +959,18 @@ export function FacturacionClient() {
   const previewDocumentName = buildInvoiceDocumentName(form);
   const previewInvoiceCode = buildInvoiceCode(form);
   const editingInvoice = useMemo(
-    () => issuedInvoices.find((invoice) => invoice.id === editingInvoiceId),
-    [editingInvoiceId, issuedInvoices],
+    () => [...issuedInvoices, ...draftInvoices].find((invoice) => invoice.id === editingInvoiceId),
+    [draftInvoices, editingInvoiceId, issuedInvoices],
   );
   const hoveredInvoice = useMemo(
     () => issuedInvoices.find((invoice) => invoice.id === hoveredInvoiceId),
     [hoveredInvoiceId, issuedInvoices],
   );
   const filteredIssuedInvoices = useMemo(
-    () => (invoiceMonthFilter
+    () => (invoiceStatusFilter === "DRAFT" ? [] : (invoiceMonthFilter
       ? issuedInvoices.filter((invoice) => invoice.issueDate.slice(0, 7) === invoiceMonthFilter)
       : issuedInvoices
+    )).filter((invoice) => !invoiceClientFilter || invoice.clientName === invoiceClientFilter
     ).slice().sort((a, b) => {
       const seriesOrder = (a.series || "A").localeCompare(b.series || "A", "es");
       if (seriesOrder !== 0) return seriesOrder;
@@ -974,7 +979,14 @@ export function FacturacionClient() {
       if (numberLabelOrder !== 0) return numberLabelOrder;
       return b.issueDate.localeCompare(a.issueDate);
     }),
-    [invoiceMonthFilter, issuedInvoices],
+    [invoiceClientFilter, invoiceMonthFilter, invoiceStatusFilter, issuedInvoices],
+  );
+  const filteredDraftInvoices = useMemo(
+    () => invoiceStatusFilter === "ISSUED" ? [] : draftInvoices.filter((invoice) =>
+      (!invoiceMonthFilter || invoice.issueDate.slice(0, 7) === invoiceMonthFilter) &&
+      (!invoiceClientFilter || invoice.clientName === invoiceClientFilter),
+    ).slice().sort((a, b) => b.issueDate.localeCompare(a.issueDate)),
+    [draftInvoices, invoiceClientFilter, invoiceMonthFilter, invoiceStatusFilter],
   );
   const printDisabled =
     !generated ||
@@ -982,12 +994,19 @@ export function FacturacionClient() {
     !(invoiceLines.length ? invoiceLines.every((line) => line.description.trim()) : form.billedService.trim()) ||
     summary.baseAmount <= 0;
 
-  const refreshIssuedInvoices = useCallback(async () => {
+  const refreshInvoices = useCallback(async () => {
     try {
-      const response = await fetch("/api/facturacion/facturas", { cache: "no-store" });
-      const data = (await response.json().catch(() => ({}))) as { invoices?: IssuedInvoice[]; error?: string };
-      if (!response.ok) throw new Error(data.error || "No se pudieron cargar las facturas emitidas.");
-      setIssuedInvoices(data.invoices ?? []);
+      const [issuedResponse, draftsResponse] = await Promise.all([
+        fetch("/api/facturacion/facturas?status=ISSUED", { cache: "no-store" }),
+        fetch("/api/facturacion/facturas?status=DRAFT", { cache: "no-store" }),
+      ]);
+      const [issuedData, draftsData] = await Promise.all([
+        issuedResponse.json().catch(() => ({})) as Promise<{ invoices?: IssuedInvoice[]; error?: string }>,
+        draftsResponse.json().catch(() => ({})) as Promise<{ invoices?: IssuedInvoice[]; error?: string }>,
+      ]);
+      if (!issuedResponse.ok || !draftsResponse.ok) throw new Error(issuedData.error || draftsData.error || "No se pudieron cargar las facturas.");
+      setIssuedInvoices(issuedData.invoices ?? []);
+      setDraftInvoices(draftsData.invoices ?? []);
       setInvoiceHistoryStatus("");
     } catch (error) {
       setInvoiceHistoryStatus(error instanceof Error ? error.message : "No se pudieron cargar las facturas emitidas.");
@@ -1065,7 +1084,7 @@ export function FacturacionClient() {
     if (data.existed && !isEditing) {
       throw new Error(`Ya existe la factura ${buildInvoiceCode(form)}. Puedes abrirla desde el historial para editarla.`);
     }
-    await refreshIssuedInvoices();
+    await refreshInvoices();
     setInvoiceMonthFilter(form.invoiceDate.slice(0, 7));
   }
 
@@ -1100,7 +1119,7 @@ export function FacturacionClient() {
     setIsPreviewOpen(false);
     setServiceNoteDraft(nextForm.serviceNotes);
     setIsServiceNoteOpen(Boolean(nextForm.serviceNotes));
-    setDriveStatus(`Editando factura ${nextForm.invoiceSeries}/${nextForm.invoiceNumber}.`);
+    setDriveStatus(`Editando ${invoice.status === "DRAFT" ? "borrador" : "factura emitida"} ${nextForm.invoiceSeries}/${nextForm.invoiceNumber}.`);
   }
 
   async function handleCancelInvoiceEdit() {
@@ -1195,8 +1214,8 @@ export function FacturacionClient() {
   }, []);
 
   useEffect(() => {
-    void refreshIssuedInvoices();
-  }, [refreshIssuedInvoices]);
+    void refreshInvoices();
+  }, [refreshInvoices]);
 
   useEffect(() => {
     if (!historicalPrint) return;
@@ -1553,24 +1572,40 @@ export function FacturacionClient() {
     }
   }
 
-  async function handlePrintInvoice() {
-    const isEditing = Boolean(editingInvoiceId);
-    setDriveStatus(isEditing ? "Actualizando factura emitida..." : "Guardando número de factura...");
-
+  async function handleSaveDraft() {
+    setDriveStatus(editingInvoiceId ? "Actualizando borrador..." : "Guardando borrador...");
     try {
       await registerCurrentInvoice();
-      openPrintablePreview(printPreviewRef.current, previewDocumentName);
       setGenerated(false);
-      if (isEditing) {
-        setEditingInvoiceId("");
-        setDriveStatus(`Factura ${previewInvoiceCode} actualizada.`);
-      } else {
-        const nextNumber = await loadNextInvoiceNumber(form.invoiceSeries);
-        setDriveStatus(`Factura ${previewInvoiceCode} registrada. Siguiente número preparado: ${form.invoiceSeries}/${nextNumber}.`);
-      }
+      setEditingInvoiceId("");
+      setDriveStatus(`Borrador ${previewInvoiceCode} guardado. No se ha emitido ninguna factura.`);
     } catch (error) {
-      setDriveStatus(error instanceof Error ? error.message : "No se pudo guardar la numeración de la factura.");
+      setDriveStatus(error instanceof Error ? error.message : "No se pudo guardar el borrador.");
     }
+  }
+
+  async function handleIssueDraft(invoice: IssuedInvoice) {
+    const label = `${invoice.series}/${displayInvoiceNumber(invoice)}`;
+    if (!window.confirm(`Vas a emitir la factura ${label} para ${invoice.clientName}. Esta acción la moverá de Borradores a Facturas emitidas. ¿Confirmas la emisión?`)) return;
+    setInvoiceHistoryStatus(`Emitiendo factura ${label}...`);
+    try {
+      const response = await fetch("/api/facturacion/facturas", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: invoice.id, action: "ISSUE" }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(data.error || "No se pudo emitir el borrador.");
+      await refreshInvoices();
+      setInvoiceHistoryStatus(`Factura ${label} emitida.`);
+    } catch (error) {
+      setInvoiceHistoryStatus(error instanceof Error ? error.message : "No se pudo emitir el borrador.");
+    }
+  }
+
+  async function handlePrintInvoice() {
+    openPrintablePreview(printPreviewRef.current, previewDocumentName);
+    setDriveStatus("Vista previa PDF abierta. No se ha emitido ninguna factura.");
   }
 
   async function handleSearchDriveFolders() {
@@ -2266,20 +2301,37 @@ export function FacturacionClient() {
             Generar factura
           </button>
           <button type="button" onClick={handlePrintInvoice} disabled={printDisabled} className="rounded-2xl border border-white/12 bg-white/6 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
-            {editingInvoiceId ? "Actualizar e imprimir PDF" : "Imprimir o guardar PDF"}
+            Vista previa PDF
           </button>
           {editingInvoiceId ? (
             <>
-              <button type="button" onClick={() => void handleSaveInvoiceEdit()} disabled={printDisabled} className="rounded-2xl bg-[#87ba2f] px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
-                Guardar cambios
+              <button type="button" onClick={() => void (editingInvoice?.status === "ISSUED" ? handleSaveInvoiceEdit() : handleSaveDraft())} disabled={printDisabled} className="rounded-2xl bg-[#87ba2f] px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
+                {editingInvoice?.status === "ISSUED" ? "Guardar cambios" : "Guardar borrador"}
               </button>
               <button type="button" onClick={() => void handleCancelInvoiceEdit()} className="rounded-2xl border border-amber-300/40 bg-amber-300/10 px-5 py-3 text-sm font-semibold text-amber-100 transition hover:bg-amber-300/15">
                 Cancelar edición
               </button>
             </>
-          ) : null}
+          ) : <button type="button" onClick={() => void handleSaveDraft()} disabled={printDisabled} className="rounded-2xl bg-[#87ba2f] px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">Guardar borrador</button>}
         </div>
         </div>
+        </details>
+
+        <details open className="group mt-6 overflow-hidden rounded-[24px] border border-amber-300/30 bg-amber-300/5">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left marker:content-none">
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">Borradores</span>
+            <span className="text-lg text-slate-400 transition group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="px-4 pb-4">
+            <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
+              <FormField label="Cliente" htmlFor={`${baseId}-draft-client-filter`}><select id={`${baseId}-draft-client-filter`} className={fieldClassName} value={invoiceClientFilter} onChange={(event) => setInvoiceClientFilter(event.target.value)}><option value="">Todos</option>{[...new Set([...draftInvoices, ...issuedInvoices].map((invoice) => invoice.clientName))].sort((a, b) => a.localeCompare(b, "es")).map((client) => <option key={client} value={client}>{client}</option>)}</select></FormField>
+              <FormField label="Mes" htmlFor={`${baseId}-draft-month-filter`}><input id={`${baseId}-draft-month-filter`} type="month" className={fieldClassName} value={invoiceMonthFilter} onChange={(event) => setInvoiceMonthFilter(event.target.value)} /></FormField>
+              <FormField label="Estado" htmlFor={`${baseId}-status-filter`}><select id={`${baseId}-status-filter`} className={fieldClassName} value={invoiceStatusFilter} onChange={(event) => setInvoiceStatusFilter(event.target.value as "TODOS" | "DRAFT" | "ISSUED")}><option value="TODOS">Todos</option><option value="DRAFT">Borradores</option><option value="ISSUED">Emitidas</option></select></FormField>
+            </div>
+            <div className="mt-4 grid max-h-80 gap-2 overflow-y-auto pr-1">
+              {filteredDraftInvoices.length ? filteredDraftInvoices.map((invoice) => <div key={invoice.id} className="grid gap-3 rounded-2xl border border-amber-200/20 bg-slate-950/30 p-3 text-center sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:text-left"><div><p className="truncate text-sm font-semibold text-white">{invoice.series}/{displayInvoiceNumber(invoice)} · {invoice.clientName}</p><p className="mt-1 text-xs text-slate-300">{formatDate(invoice.issueDate)} · Base {formatMoney(invoice.subtotalAmount ?? 0)} · IVA {formatMoney(invoice.vatAmount ?? 0)} · IRPF −{formatMoney(invoice.irpfAmount ?? 0)} · Total {formatMoney(invoice.totalAmount ?? 0)}</p></div><div className="flex flex-wrap justify-center gap-2 sm:justify-end"><button type="button" onClick={() => handleEditIssuedInvoice(invoice)} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white">Abrir / editar</button><button type="button" onClick={() => handlePrintIssuedInvoice(invoice)} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white">Vista previa PDF</button><button type="button" onClick={() => void handleIssueDraft(invoice)} className="rounded-xl bg-amber-300 px-3 py-2 text-xs font-bold text-slate-950">Emitir factura…</button></div></div>) : <p className="py-3 text-center text-sm text-slate-400">No hay borradores con estos filtros.</p>}
+            </div>
+          </div>
         </details>
 
         <details className="group mt-6 overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/55">
@@ -2347,7 +2399,7 @@ export function FacturacionClient() {
             <button type="button" onClick={handleDownloadInvoiceMonth} disabled={!invoiceMonthFilter || !filteredIssuedInvoices.length} className="min-h-11 rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
               Descargar mes en PDF
             </button>
-            <button type="button" onClick={() => void refreshIssuedInvoices()} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10">
+            <button type="button" onClick={() => void refreshInvoices()} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10">
               Actualizar
             </button>
           </div>

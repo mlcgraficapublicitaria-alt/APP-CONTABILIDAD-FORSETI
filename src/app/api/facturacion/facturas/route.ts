@@ -61,6 +61,7 @@ type LocalInvoice = {
   irpfAmount?: number;
   totalAmount?: number;
   renderedHtml?: string;
+  status?: "DRAFT" | "ISSUED";
   lines?: Array<InvoiceLineInput & { id: string; sortOrder: number }>;
   createdAt: string;
 };
@@ -271,14 +272,16 @@ function buildInvoiceData(body: Partial<RegisterInvoiceBody>, documentName: stri
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
+  const requestedStatus = new URL(request.url).searchParams.get("status");
+  const status = requestedStatus === "DRAFT" || requestedStatus === "ISSUED" ? requestedStatus : "ISSUED";
 
   if (!hasMysqlDatabaseUrl()) {
     const invoices = await readLocalInvoices();
     return ok({
-      invoices: invoices
+      invoices: invoices.filter((invoice) => (invoice.status ?? "ISSUED") === status)
         .sort((a, b) => b.issueDate.localeCompare(a.issueDate))
         .map((invoice) => ({
           ...invoice,
@@ -290,7 +293,7 @@ export async function GET() {
 
   try {
     const invoices = await prisma.invoice.findMany({
-      where: { status: "ISSUED" },
+      where: { status },
       include: { issuerProfile: true, client: true, lines: { orderBy: { sortOrder: "asc" } } },
       orderBy: [{ issueDate: "desc" }, { number: "desc" }],
       take: 100,
@@ -302,6 +305,7 @@ export async function GET() {
         const invoiceDiscount = invoiceDiscountFromMetadata(invoice.renderedHtml);
         return ({
         id: invoice.id,
+        status: invoice.status,
         documentName: invoice.documentName,
         series: invoice.series ?? "A",
         numberLabel: invoiceNumberLabel(invoice),
@@ -344,9 +348,10 @@ export async function GET() {
     if (isMissingNumberLabelColumn(error)) {
       try {
         const invoices = await prisma.invoice.findMany({
-          where: { status: "ISSUED" },
+          where: { status },
           select: {
             id: true,
+            status: true,
             documentName: true,
             series: true,
             number: true,
@@ -375,6 +380,7 @@ export async function GET() {
             const invoiceDiscount = invoiceDiscountFromMetadata(invoice.renderedHtml);
             return ({
               id: invoice.id,
+              status: invoice.status,
               documentName: invoice.documentName,
               series: invoice.series ?? "A",
               numberLabel: invoiceNumberLabel(invoice),
@@ -472,6 +478,7 @@ async function createInvoice(body: Partial<RegisterInvoiceBody>, userId: string)
         irpfAmount: decimalNumber(body.irpfAmount),
         totalAmount: decimalNumber(body.totalAmount),
         renderedHtml: body.renderedHtml?.trim() || "",
+        status: "DRAFT",
         lines: normalizeInvoiceLines(body).map((line) => ({ ...line, id: randomUUID() })),
         createdAt: new Date().toISOString(),
       };
@@ -499,7 +506,7 @@ async function createInvoice(body: Partial<RegisterInvoiceBody>, userId: string)
         clientId: client.id,
         templateId: template.id,
         createdById: userId === "forseti-session-fallback" ? null : userId,
-        status: "ISSUED",
+        status: "DRAFT",
         ...buildInvoiceData(body, documentName, series, number, numberLabel, issueDate, serviceDescription),
         lines: { create: invoiceLinesForDatabase(body) },
       },
@@ -517,6 +524,30 @@ export async function PUT(request: Request) {
 
   const body = await readJson<RegisterInvoiceBody>(request);
   return updateInvoice(body);
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireUser();
+  if (!auth.user) return auth.response;
+  const body = await readJson<{ id?: string; action?: string }>(request);
+  const invoiceId = body.id?.trim();
+  if (!invoiceId || body.action !== "ISSUE") return badRequest("Acción de emisión inválida.");
+
+  if (!hasMysqlDatabaseUrl()) {
+    const invoices = await readLocalInvoices();
+    const invoice = invoices.find((item) => item.id === invoiceId);
+    if (!invoice) return badRequest("No se encontró el borrador.");
+    if ((invoice.status ?? "ISSUED") !== "DRAFT") return badRequest("Solo se pueden emitir borradores.");
+    invoice.status = "ISSUED";
+    await writeLocalInvoices(invoices);
+    return ok({ invoice, emitted: true });
+  }
+
+  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+  if (!invoice) return badRequest("No se encontró el borrador.");
+  if (invoice.status !== "DRAFT") return badRequest("Solo se pueden emitir borradores.");
+  const emitted = await prisma.invoice.update({ where: { id: invoiceId }, data: { status: "ISSUED" } });
+  return ok({ invoice: emitted, emitted: true });
 }
 
 export async function DELETE(request: Request) {
@@ -621,7 +652,7 @@ async function updateInvoice(body: Partial<RegisterInvoiceBody>) {
       where: { id: invoiceId },
       data: {
         clientId: client.id,
-        status: "ISSUED",
+        status: invoice.status,
         ...buildInvoiceData(body, documentName, series, number, numberLabel, issueDate, serviceDescription),
         lines: {
           deleteMany: {},
