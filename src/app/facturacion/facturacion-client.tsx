@@ -2383,19 +2383,23 @@ export function FacturacionClient() {
             <span className="text-lg text-slate-400 transition group-open:rotate-180">⌄</span>
           </summary>
           <div className="px-4 pb-4">
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
-            <FormField label="Filtrar por mes" htmlFor={`${baseId}-invoice-month-filter`}>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
+            <FormField label="Filtrar por fecha" htmlFor={`${baseId}-invoice-month-filter`}>
               <input
                 id={`${baseId}-invoice-month-filter`}
-                type="month"
-                className={fieldClassName}
-                value={invoiceMonthFilter}
+                type="date"
+                className={`${fieldClassName} [color-scheme:dark]`}
+                value={invoiceMonthFilter ? `${invoiceMonthFilter}-01` : ""}
                 onChange={(event) => {
-                  setInvoiceMonthFilter(event.target.value);
+                  setInvoiceMonthFilter(event.target.value.slice(0, 7));
                   setInvoiceHistoryStatus("");
                 }}
               />
+              <span className="-mt-1 text-center text-xs text-slate-400">Elige un día: se mostrarán todas las facturas de ese mes.</span>
             </FormField>
+            <button type="button" onClick={() => { setInvoiceMonthFilter(""); setInvoiceHistoryStatus(""); }} disabled={!invoiceMonthFilter} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
+              Ver todas
+            </button>
             <button type="button" onClick={handleDownloadInvoiceMonth} disabled={!invoiceMonthFilter || !filteredIssuedInvoices.length} className="min-h-11 rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
               Descargar mes en PDF
             </button>
