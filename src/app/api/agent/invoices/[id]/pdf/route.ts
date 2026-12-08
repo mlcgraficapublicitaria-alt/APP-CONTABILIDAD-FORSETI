@@ -22,6 +22,11 @@ function isApprovedPdfTestDraft(invoice: { status: string; series: string | null
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!isForsetiAgentAuthorized(request)) return NextResponse.json({ ok: false, error: "Operador FORSETI no autorizado." }, { status: 401 });
+  const body = await request.json().catch(() => ({})) as { reexport?: boolean; confirmation?: string };
+  const reexport = body.reexport === true;
+  if (reexport && body.confirmation !== "REEXPORTAR") {
+    return NextResponse.json({ ok: false, error: "La reexportación requiere confirmation: \"REEXPORTAR\"." }, { status: 400 });
+  }
   const { id } = await context.params;
   const invoice = await prisma.invoice.findUnique({
     where: { id },
@@ -32,7 +37,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: "Solo se exportan facturas emitidas; el único borrador autorizado es el fixture TEST/000001." }, { status: 409 });
   }
   const existing = await prisma.invoicePdfExport.findUnique({ where: { invoiceId: invoice.id } });
-  if (existing && existing.rendererKey === CANONICAL_RENDERER_KEY && existing.pdfBytes.length >= 512) {
+  if (!reexport && existing && existing.rendererKey === CANONICAL_RENDERER_KEY && existing.pdfBytes.length >= 512) {
     const filename = `Factura-${invoice.series || "A"}-${invoice.numberLabel || String(invoice.number).padStart(6, "0")}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
     return new NextResponse(Uint8Array.from(existing.pdfBytes), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": existing.sha256, "x-forseti-pdf-idempotent": "reused", "cache-control": "no-store" } });
   }
@@ -59,5 +64,5 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return new NextResponse(Uint8Array.from(concurrent.pdfBytes), { headers: { "content-type": "application/pdf", "x-forseti-invoice-sha256": concurrent.sha256, "x-forseti-pdf-idempotent": "reused", "cache-control": "no-store" } });
   }
   const filename = `Factura-${form.invoiceSeries}-${form.invoiceNumber}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
-  return new NextResponse(new Uint8Array(pdf), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": sha256, "x-forseti-pdf-idempotent": "created", "cache-control": "no-store" } });
+  return new NextResponse(new Uint8Array(pdf), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": sha256, "x-forseti-pdf-idempotent": reexport ? "reexported" : "created", "cache-control": "no-store" } });
 }

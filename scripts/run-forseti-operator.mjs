@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import path from "node:path";
 
 const envFile = process.env.FORSETI_OPERATOR_ENV_FILE || "/data/.openclaw/secrets/forseti/operator.env";
 if (!process.env.FORSETI_API_BASE_URL || !process.env.FORSETI_AGENT_TOKEN) {
@@ -42,6 +44,65 @@ if (operation === "hours-audit-compare" && typeof payload.pdfPath === "string" &
   const pdfPath = payload.pdfPath.trim();
   payload = { ...payload, pdfBase64: readFileSync(pdfPath).toString("base64") };
   delete payload.pdfPath;
+}
+if (operation === "invoice-pdf-reexport") {
+  const invoiceId = typeof payload.invoice?.id === "string" ? payload.invoice.id.trim() : "";
+  if (!invoiceId) {
+    console.error(JSON.stringify({ ok: false, error: "La factura que quieres reexportar no está identificada." }));
+    process.exit(1);
+  }
+  if (payload.invoice?.confirmation !== "REEXPORTAR") {
+    console.error(JSON.stringify({ ok: false, error: "La reexportación requiere confirmation: \"REEXPORTAR\"." }));
+    process.exit(1);
+  }
+  const endpoint = `${baseUrl}/api/agent/invoices/${encodeURIComponent(invoiceId)}/pdf`;
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const previousResponse = await fetch(endpoint, { method: "POST", headers, body: "{}" });
+  if (!previousResponse.ok) {
+    console.error(JSON.stringify({ ok: false, status: previousResponse.status, error: "No se pudo conservar la exportación anterior." }));
+    process.exit(1);
+  }
+  const previous = Buffer.from(await previousResponse.arrayBuffer());
+  if (previous.length < 512 || previous.subarray(0, 5).toString() !== "%PDF-") {
+    console.error(JSON.stringify({ ok: false, error: "La exportación anterior no es un PDF válido; se cancela la sobrescritura." }));
+    process.exit(1);
+  }
+  const runtimeDir = path.resolve(".forseti-pdf-runtime");
+  const backupDir = path.join(runtimeDir, "backups");
+  const exportDir = path.join(runtimeDir, "exports");
+  mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+  mkdirSync(exportDir, { recursive: true, mode: 0o700 });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  const safeId = invoiceId.replace(/[^a-zA-Z0-9_-]/g, "-");
+  const backupPath = path.join(backupDir, `${safeId}-${stamp}.pdf`);
+  writeFileSync(backupPath, previous, { mode: 0o600 });
+  const reexportResponse = await fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ reexport: true, confirmation: "REEXPORTAR" }),
+  });
+  if (!reexportResponse.ok) {
+    console.error(JSON.stringify({ ok: false, status: reexportResponse.status, backupPath, error: "La reexportación canónica falló; la copia anterior permanece disponible." }));
+    process.exit(1);
+  }
+  const current = Buffer.from(await reexportResponse.arrayBuffer());
+  if (current.length < 512 || current.subarray(0, 5).toString() !== "%PDF-") {
+    console.error(JSON.stringify({ ok: false, backupPath, error: "La reexportación no devolvió un PDF válido." }));
+    process.exit(1);
+  }
+  const outputPath = path.join(exportDir, `${safeId}.pdf`);
+  writeFileSync(outputPath, current, { mode: 0o600 });
+  console.log(JSON.stringify({
+    ok: true,
+    operation,
+    invoiceId,
+    backupPath,
+    outputPath,
+    previousSha256: createHash("sha256").update(previous).digest("hex"),
+    sha256: createHash("sha256").update(current).digest("hex"),
+    disposition: reexportResponse.headers.get("x-forseti-pdf-idempotent"),
+  }, null, 2));
+  process.exit(0);
 }
 const response = await fetch(`${baseUrl}/api/agent`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ ...payload, operation }) });
 const text = await response.text();
