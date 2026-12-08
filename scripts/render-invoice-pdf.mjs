@@ -29,8 +29,21 @@ const browser = await puppeteer.launch({
   timeout: 45_000,
 });
 try {
+  // El Chromium standalone de Hostinger no dispone de las fuentes del sistema.
+  // Incrustamos una familia métrica compatible con Arial dentro del documento
+  // canónico para que el PDF sea legible y autosuficiente en cualquier release.
+  const regularFont = await readFile(path.join(process.cwd(), "node_modules", "pdfjs-dist", "standard_fonts", "LiberationSans-Regular.ttf"));
+  const boldFont = await readFile(path.join(process.cwd(), "node_modules", "pdfjs-dist", "standard_fonts", "LiberationSans-Bold.ttf"));
+  const sourceHtml = await readFile(htmlPath, "utf8");
+  const embeddedFonts = `<style>
+    @font-face { font-family: "ForsetiSans"; src: url("data:font/ttf;base64,${regularFont.toString("base64")}") format("truetype"); font-weight: 100 500; font-style: normal; }
+    @font-face { font-family: "ForsetiSans"; src: url("data:font/ttf;base64,${boldFont.toString("base64")}") format("truetype"); font-weight: 600 900; font-style: normal; }
+    body { font-family: "ForsetiSans", Arial, Helvetica, sans-serif !important; }
+  </style>`;
+  await writeFile(htmlPath, sourceHtml.replace("</head>", `${embeddedFonts}</head>`), { mode: 0o600 });
   const page = await browser.newPage();
   await page.goto(`file://${htmlPath}`, { waitUntil: "load", timeout: 45_000 });
+  await page.evaluate(() => document.fonts.ready);
   const pdf = Buffer.from(await page.pdf({ format: "A4", printBackground: true, margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" } }));
   if (pdf.length < 512 || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw new Error("Chromium no generó un PDF válido.");
   await writeFile(pdfPath, pdf, { mode: 0o600 });
