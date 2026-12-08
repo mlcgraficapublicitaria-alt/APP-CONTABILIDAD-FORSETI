@@ -44,6 +44,16 @@ try {
   const page = await browser.newPage();
   await page.goto(`file://${htmlPath}`, { waitUntil: "load", timeout: 45_000 });
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    const sheet = document.querySelector(".sheet");
+    if (!(sheet instanceof HTMLElement)) return;
+    sheet.style.zoom = "1";
+    // Recalcular después de cargar la fuente incrustada: sus métricas pueden
+    // cambiar la altura respecto al fallback usado durante el evento load.
+    const a4HeightPx = 1118;
+    const scale = Math.min(1, a4HeightPx / sheet.scrollHeight);
+    sheet.style.zoom = String(scale);
+  });
   const pdf = Buffer.from(await page.pdf({ format: "A4", printBackground: true, margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" } }));
   if (pdf.length < 512 || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw new Error("Chromium no generó un PDF válido.");
   await writeFile(pdfPath, pdf, { mode: 0o600 });
