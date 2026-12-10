@@ -2377,80 +2377,6 @@ export function FacturacionClient() {
           </div>
         </details>
 
-        <details className="group mt-6 overflow-hidden rounded-[24px] border border-white/10 bg-slate-950/55">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left marker:content-none">
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b3d87d]">Facturas emitidas</span>
-            <span className="text-lg text-slate-400 transition group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="px-4 pb-4">
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
-            <FormField label="Filtrar por fecha" htmlFor={`${baseId}-invoice-month-filter`}>
-              <input
-                id={`${baseId}-invoice-month-filter`}
-                type="date"
-                className={`${fieldClassName} [color-scheme:dark]`}
-                value={invoiceMonthFilter ? `${invoiceMonthFilter}-01` : ""}
-                onChange={(event) => {
-                  setInvoiceMonthFilter(event.target.value.slice(0, 7));
-                  setInvoiceHistoryStatus("");
-                }}
-              />
-              <span className="-mt-1 text-center text-xs text-slate-400">Elige un día: se mostrarán todas las facturas de ese mes.</span>
-            </FormField>
-            <button type="button" onClick={() => { setInvoiceMonthFilter(""); setInvoiceHistoryStatus(""); }} disabled={!invoiceMonthFilter} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
-              Ver todas
-            </button>
-            <button type="button" onClick={handleDownloadInvoiceMonth} disabled={!invoiceMonthFilter || !filteredIssuedInvoices.length} className="min-h-11 rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
-              Descargar mes en PDF
-            </button>
-            <button type="button" onClick={() => void refreshInvoices()} className="rounded-xl border border-white/12 bg-white/6 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/10">
-              Actualizar
-            </button>
-          </div>
-          {invoiceHistoryStatus ? <p className="mt-3 text-center text-xs font-semibold text-amber-300">{invoiceHistoryStatus}</p> : null}
-          <div className="mt-4 grid max-h-80 gap-2 overflow-y-auto pr-1">
-            {filteredIssuedInvoices.length ? (
-              filteredIssuedInvoices.map((invoice) => (
-                <div
-                  key={invoice.id}
-                  className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-center transition hover:border-[#87ba2f]/60 hover:bg-white/[0.08] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:text-left"
-                >
-                  <div
-                    className="min-w-0 rounded-xl outline-none focus:ring-2 focus:ring-[#87ba2f]/60"
-                    tabIndex={0}
-                    onMouseEnter={() => setHoveredInvoiceId(invoice.id)}
-                    onMouseLeave={() => setHoveredInvoiceId("")}
-                    onFocus={() => setHoveredInvoiceId(invoice.id)}
-                    onBlur={() => setHoveredInvoiceId("")}
-                  >
-                    <p className="truncate text-sm font-semibold text-white">{invoice.series}/{displayInvoiceNumber(invoice)} · {invoice.clientName}</p>
-                    <p className="mt-1 truncate text-xs font-semibold text-[#d7f0a7]">{invoice.documentName}</p>
-                    <p className="mt-1 text-xs text-slate-300">{formatDate(invoice.issueDate.slice(0, 10))} · {formatMoney(invoice.totalAmount ?? 0)}</p>
-                  </div>
-                  <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
-                    <button type="button" onClick={() => handleEditIssuedInvoice(invoice)} className="rounded-xl border border-white/12 bg-white/6 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10">
-                      Editar
-                    </button>
-                    {editingInvoiceId === invoice.id ? (
-                      <button type="button" onClick={() => void handleSaveInvoiceEdit()} disabled={printDisabled} className="rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
-                        Guardar
-                      </button>
-                    ) : null}
-                    <button type="button" onClick={() => handlePrintIssuedInvoice(invoice)} className="rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44]">
-                      PDF
-                    </button>
-                    <button type="button" onClick={() => void handleDeleteIssuedInvoice(invoice)} className="rounded-xl border border-red-300/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-500/20">
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <p className="py-3 text-center text-sm text-slate-400">{invoiceMonthFilter ? "No hay facturas emitidas en el mes seleccionado." : "Todavía no hay facturas emitidas guardadas."}</p>
-            )}
-          </div>
-          </div>
-        </details>
       </div>
 
       {hoveredInvoice ? (
@@ -2552,6 +2478,69 @@ export function FacturacionClient() {
           </div>
         </div>
       </div>
+
+      <details open className="group order-3 overflow-hidden rounded-[28px] border border-white/10 bg-slate-950/55 shadow-[0_20px_60px_rgba(0,0,0,0.25)] xl:col-span-2">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left marker:content-none sm:px-6">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b3d87d]">Facturas emitidas</span>
+          <span className="text-lg text-slate-400 transition group-open:rotate-180">⌄</span>
+        </summary>
+        <div className="border-t border-white/10 px-4 pb-5 pt-4 sm:px-6 sm:pb-6">
+          <div className="grid gap-3 md:grid-cols-[minmax(15rem,1fr)_auto_auto_auto] md:items-end">
+            <FormField label="Filtrar por fecha" htmlFor={`${baseId}-invoice-month-filter`}>
+              <input
+                id={`${baseId}-invoice-month-filter`}
+                type="date"
+                className={`${fieldClassName} [color-scheme:dark]`}
+                value={invoiceMonthFilter ? `${invoiceMonthFilter}-01` : ""}
+                onChange={(event) => {
+                  setInvoiceMonthFilter(event.target.value.slice(0, 7));
+                  setInvoiceHistoryStatus("");
+                }}
+              />
+              <span className="-mt-1 text-xs text-slate-400">Elige un día: se mostrarán todas las facturas de ese mes.</span>
+            </FormField>
+            <button type="button" onClick={() => { setInvoiceMonthFilter(""); setInvoiceHistoryStatus(""); }} disabled={!invoiceMonthFilter} className="min-h-11 rounded-xl border border-white/12 bg-white/6 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40">
+              Ver todas
+            </button>
+            <button type="button" onClick={handleDownloadInvoiceMonth} disabled={!invoiceMonthFilter || !filteredIssuedInvoices.length} className="min-h-11 rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">
+              Descargar mes en PDF
+            </button>
+            <button type="button" onClick={() => void refreshInvoices()} className="min-h-11 rounded-xl border border-white/12 bg-white/6 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10">
+              Actualizar
+            </button>
+          </div>
+          {invoiceHistoryStatus ? <p className="mt-3 text-center text-xs font-semibold text-amber-300">{invoiceHistoryStatus}</p> : null}
+          <div className="mt-4 grid max-h-80 gap-2 overflow-y-auto pr-1">
+            {filteredIssuedInvoices.length ? (
+              filteredIssuedInvoices.map((invoice) => (
+                <div
+                  key={invoice.id}
+                  className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 text-center transition hover:border-[#87ba2f]/60 hover:bg-white/[0.08] sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:text-left"
+                >
+                  <div
+                    className="min-w-0 rounded-xl outline-none focus:ring-2 focus:ring-[#87ba2f]/60"
+                    tabIndex={0}
+                    onMouseEnter={() => setHoveredInvoiceId(invoice.id)}
+                    onMouseLeave={() => setHoveredInvoiceId("")}
+                    onFocus={() => setHoveredInvoiceId(invoice.id)}
+                    onBlur={() => setHoveredInvoiceId("")}
+                  >
+                    <p className="truncate text-sm font-semibold text-white">{invoice.series}/{displayInvoiceNumber(invoice)} · {invoice.clientName}</p>
+                    <p className="mt-1 truncate text-xs font-semibold text-[#d7f0a7]">{invoice.documentName}</p>
+                    <p className="mt-1 text-xs text-slate-300">{formatDate(invoice.issueDate.slice(0, 10))} · {formatMoney(invoice.totalAmount ?? 0)}</p>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
+                    <button type="button" onClick={() => handleEditIssuedInvoice(invoice)} className="rounded-xl border border-white/12 bg-white/6 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10">Editar</button>
+                    {editingInvoiceId === invoice.id ? <button type="button" onClick={() => void handleSaveInvoiceEdit()} disabled={printDisabled} className="rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44] disabled:cursor-not-allowed disabled:opacity-40">Guardar</button> : null}
+                    <button type="button" onClick={() => handlePrintIssuedInvoice(invoice)} className="rounded-xl bg-[#87ba2f] px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-[#98cb44]">PDF</button>
+                    <button type="button" onClick={() => void handleDeleteIssuedInvoice(invoice)} className="rounded-xl border border-red-300/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-200 transition hover:bg-red-500/20">Eliminar</button>
+                  </div>
+                </div>
+              ))
+            ) : <p className="py-3 text-center text-sm text-slate-400">{invoiceMonthFilter ? "No hay facturas emitidas en el mes seleccionado." : "Todavía no hay facturas emitidas guardadas."}</p>}
+          </div>
+        </div>
+      </details>
 
       {isPreviewOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur sm:p-6" role="dialog" aria-modal="true" aria-label="Vista previa ampliada de factura">
