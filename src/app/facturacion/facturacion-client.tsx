@@ -2477,9 +2477,8 @@ export function FacturacionClient() {
             {renderInvoicePreview("w-[760px] sm:w-full")}
           </div>
         </div>
-      </div>
 
-      <details open className="group order-3 overflow-hidden rounded-[28px] border border-white/10 bg-slate-950/55 shadow-[0_20px_60px_rgba(0,0,0,0.25)] xl:col-span-2">
+      <details open className="group mt-6 w-full max-w-[760px] overflow-hidden rounded-[28px] border border-white/10 bg-slate-950/95 text-white shadow-[0_20px_60px_rgba(0,0,0,0.25)]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left marker:content-none sm:px-6">
           <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b3d87d]">Facturas emitidas</span>
           <span className="text-lg text-slate-400 transition group-open:rotate-180">⌄</span>
@@ -2541,6 +2540,7 @@ export function FacturacionClient() {
           </div>
         </div>
       </details>
+      </div>
 
       {isPreviewOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur sm:p-6" role="dialog" aria-modal="true" aria-label="Vista previa ampliada de factura">
