@@ -1,8 +1,11 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { isForsetiAgentAuthorized } from "@/lib/agent-auth";
 import { prisma } from "@/lib/renta-fiscal/prisma";
-import { buildPrintableInvoiceDocument, type InvoiceFormState, type InvoiceLineDraft, type InvoiceSummary } from "@/lib/invoice-printable-document";
+import type { InvoiceFormState, InvoiceLineDraft, InvoiceSummary } from "@/lib/invoice-printable-document";
+import { InvoicePrintPreview } from "@/lib/invoice-print-preview";
 
 export const runtime = "nodejs";
 const n = (v: unknown) => Number(v ?? 0);
@@ -19,7 +22,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   };
   const lines: InvoiceLineDraft[] = invoice.lines.map((line) => ({ id: line.id, articleCode: line.articleCode || "H", description: line.description, unitPrice: String(line.unitPrice), discountRate: line.unitPrice.equals(0) ? "0" : String(n(line.discountAmount) / n(line.unitPrice) * 100), noCost: line.lineTotalAmount.equals(0) }));
   const summary: InvoiceSummary = { grossBaseAmount: n(invoice.subtotalAmount), totalDiscountRate: 0, totalDiscountAmount: 0, baseAmount: n(invoice.subtotalAmount), vatRate: n(invoice.vatRate), vatAmount: n(invoice.vatAmount), irpfRate: n(invoice.irpfRate), irpfAmount: n(invoice.irpfAmount), totalAmount: n(invoice.totalAmount) };
-  const html = buildPrintableInvoiceDocument(form, summary, lines);
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><style>@page{size:A4;margin:0}html,body{margin:0;background:#f7f7f5}.forseti-print-root{width:760px;margin:0 auto}@media print{.forseti-print-root{zoom:.98}}</style></head><body><main class="forseti-print-root">${renderToStaticMarkup(React.createElement(InvoicePrintPreview, { form, summary, lines }))}</main></body></html>`;
   const { default: chromium } = await import("@sparticuz/chromium");
   const puppeteer = await import("puppeteer-core");
   const browser = await puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true });

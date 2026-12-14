@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { buildPrintableInvoiceDocument } from "@/lib/invoice-printable-document";
 import { INVOICE_PRINT_CSS } from "@/lib/invoice-print-shared";
+import { InvoicePrintPreview as SharedInvoicePrintPreview } from "@/lib/invoice-print-preview";
 
 type SavedInvoiceClient = {
   id: string;
@@ -1674,7 +1675,11 @@ export function FacturacionClient() {
 
   const currentForm = form;
   const currentSummary = summary;
-  const renderInvoicePreview = (className = "", form = currentForm, summary = currentSummary, lines: InvoiceLineDraft[] = invoiceLines) => {
+  const renderInvoicePreview = (className = "", form = currentForm, summary = currentSummary, lines: InvoiceLineDraft[] = invoiceLines) => (
+    <SharedInvoicePrintPreview className={className} form={form} summary={summary} lines={lines} />
+  );
+
+  const renderInvoicePreviewLegacy = (className = "", form = currentForm, summary = currentSummary, lines: InvoiceLineDraft[] = invoiceLines) => {
     const invoiceCode = buildInvoiceCode(form);
     const localIssuerCircleLines = buildIssuerCircleLines(form);
     const localClientCircleLines = buildClientCircleLines(form);
