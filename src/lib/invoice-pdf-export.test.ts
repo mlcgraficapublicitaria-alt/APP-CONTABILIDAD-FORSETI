@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { CANONICAL_INVOICE_PDF_RENDERER_KEY, invoicePdfSourceFingerprint, isCurrentInvoicePdfExport } from "./invoice-pdf-export";
+
+describe("reutilización de exportación PDF de facturas", () => {
+  const html = "<!doctype html><html><body>Factura A/000456</body></html>";
+  const fingerprint = invoicePdfSourceFingerprint(html);
+  const current = { rendererKey: CANONICAL_INVOICE_PDF_RENDERER_KEY, sourceFingerprint: fingerprint, pdfBytes: new Uint8Array(512) };
+
+  it("reutiliza únicamente el mismo documento canónico", () => {
+    expect(isCurrentInvoicePdfExport(current, fingerprint)).toBe(true);
+  });
+
+  it("regenera una exportación anterior sin huella de fuente", () => {
+    expect(isCurrentInvoicePdfExport({ ...current, sourceFingerprint: null }, fingerprint)).toBe(false);
+  });
+
+  it("regenera si cambian datos o maquetación del documento", () => {
+    const changed = invoicePdfSourceFingerprint("<!doctype html><html><body>Factura A/000456 actualizada</body></html>");
+    expect(isCurrentInvoicePdfExport(current, changed)).toBe(false);
+  });
+
+  it("no sirve archivos incompletos ni de otro renderer", () => {
+    expect(isCurrentInvoicePdfExport({ ...current, pdfBytes: new Uint8Array(511) }, fingerprint)).toBe(false);
+    expect(isCurrentInvoicePdfExport({ ...current, rendererKey: "legacy" }, fingerprint)).toBe(false);
+  });
+});

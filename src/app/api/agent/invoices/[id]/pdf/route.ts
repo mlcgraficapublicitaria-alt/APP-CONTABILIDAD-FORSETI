@@ -2,13 +2,10 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { isForsetiAgentAuthorized } from "@/lib/agent-auth";
 import { buildPrintableInvoiceDocument, type InvoiceFormState, type InvoiceLineDraft, type InvoiceSummary } from "@/lib/invoice-printable-document";
+import { CANONICAL_INVOICE_PDF_RENDERER_KEY, invoicePdfSourceFingerprint, isCurrentInvoicePdfExport } from "@/lib/invoice-pdf-export";
 import { prisma } from "@/lib/renta-fiscal/prisma";
 
 export const runtime = "nodejs";
-// Cualquier cambio visual requiere regenerar: nunca se devuelve un PDF creado
-// por otro renderer como si fuese la plantilla canónica actual.
-const CANONICAL_RENDERER_KEY = "invoice-manual-print-chromium-v2";
-
 function asNumber(value: unknown) { return Number(value ?? 0); }
 
 function invoiceMetadata(value: string | null | undefined) {
@@ -49,10 +46,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ ok: false, error: "Solo se exportan facturas emitidas; el único borrador autorizado es el fixture TEST/000001." }, { status: 409 });
   }
   const existing = await prisma.invoicePdfExport.findUnique({ where: { invoiceId: invoice.id } });
-  if (!reexport && existing && existing.rendererKey === CANONICAL_RENDERER_KEY && existing.pdfBytes.length >= 512) {
-    const filename = `Factura-${invoice.series || "A"}-${invoice.numberLabel || String(invoice.number).padStart(6, "0")}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
-    return new NextResponse(Uint8Array.from(existing.pdfBytes), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": existing.sha256, "x-forseti-pdf-idempotent": "reused", "cache-control": "no-store" } });
-  }
   const metadata = invoiceMetadata(invoice.renderedHtml);
   const lineNotes = Array.isArray(metadata.lineNotes) ? metadata.lineNotes : [];
   const issuerBankAccount = typeof metadata.issuerBankAccount === "string" && metadata.issuerBankAccount.trim()
@@ -66,18 +59,26 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const lines: InvoiceLineDraft[] = invoice.lines.map((line, index) => ({ id: line.id, articleCode: line.articleCode || "H", description: line.description, unitPrice: String(line.unitPrice), discountRate: line.unitPrice.equals(0) ? "0" : String(asNumber(line.discountAmount) / asNumber(line.unitPrice) * 100), noCost: line.lineTotalAmount.equals(0), notes: typeof lineNotes[index] === "string" ? lineNotes[index] : "" }));
   const summary: InvoiceSummary = { grossBaseAmount: asNumber(invoice.subtotalAmount), totalDiscountRate: 0, totalDiscountAmount: 0, baseAmount: asNumber(invoice.subtotalAmount), vatRate: asNumber(invoice.vatRate), vatAmount: asNumber(invoice.vatAmount), irpfRate: asNumber(invoice.irpfRate), irpfAmount: asNumber(invoice.irpfAmount), totalAmount: asNumber(invoice.totalAmount) };
   const html = buildPrintableInvoiceDocument(form, summary, lines);
+  const sourceFingerprint = invoicePdfSourceFingerprint(html);
+  if (!reexport && existing && isCurrentInvoicePdfExport(existing, sourceFingerprint)) {
+    const filename = `Factura-${invoice.series || "A"}-${invoice.numberLabel || String(invoice.number).padStart(6, "0")}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
+    return new NextResponse(Uint8Array.from(existing.pdfBytes), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": existing.sha256, "x-forseti-pdf-idempotent": "reused", "cache-control": "no-store" } });
+  }
   const { renderInvoicePdf } = await import("@/lib/invoice-pdf-server");
   const pdf = await renderInvoicePdf(html);
   const sha256 = crypto.createHash("sha256").update(pdf).digest("hex");
   try {
     if (existing) {
-      await prisma.invoicePdfExport.update({ where: { invoiceId: invoice.id }, data: { sha256, rendererKey: CANONICAL_RENDERER_KEY, pdfBytes: Uint8Array.from(pdf) } });
+      await prisma.invoicePdfExport.update({ where: { invoiceId: invoice.id }, data: { sha256, rendererKey: CANONICAL_INVOICE_PDF_RENDERER_KEY, sourceFingerprint, pdfBytes: Uint8Array.from(pdf) } });
     } else {
-      await prisma.invoicePdfExport.create({ data: { invoiceId: invoice.id, sha256, rendererKey: CANONICAL_RENDERER_KEY, pdfBytes: Uint8Array.from(pdf) } });
+      await prisma.invoicePdfExport.create({ data: { invoiceId: invoice.id, sha256, rendererKey: CANONICAL_INVOICE_PDF_RENDERER_KEY, sourceFingerprint, pdfBytes: Uint8Array.from(pdf) } });
     }
   } catch (error) {
     const concurrent = await prisma.invoicePdfExport.findUnique({ where: { invoiceId: invoice.id } });
     if (!concurrent) throw error;
+    if (!isCurrentInvoicePdfExport(concurrent, sourceFingerprint)) {
+      return NextResponse.json({ ok: false, error: "La exportación concurrente no coincide con la factura actual; vuelve a intentarlo." }, { status: 409 });
+    }
     return new NextResponse(Uint8Array.from(concurrent.pdfBytes), { headers: { "content-type": "application/pdf", "x-forseti-invoice-sha256": concurrent.sha256, "x-forseti-pdf-idempotent": "reused", "cache-control": "no-store" } });
   }
   const filename = `Factura-${form.invoiceSeries}-${form.invoiceNumber}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
