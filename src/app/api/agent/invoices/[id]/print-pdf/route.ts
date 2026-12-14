@@ -13,7 +13,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
   if (!data) return NextResponse.json({ ok: false, error: "Factura emitida inexistente." }, { status: 404 });
   const { invoice } = data;
   const authorization = request.headers.get("authorization") ?? "";
-  const printUrl = new URL(`/agent/print/${encodeURIComponent(id)}`, request.url);
+  // Hostinger entrega a Next una URL interna (https://0.0.0.0:3000). Chromium
+  // debe navegar por el origen público HTTPS, no por el listener privado.
+  const printUrl = new URL(`/agent/print/${encodeURIComponent(id)}`, "https://forseti.mlcdesign.es");
   const pdf = await renderInvoiceUrlPdf(printUrl.toString(), authorization);
   const sha256 = crypto.createHash("sha256").update(pdf).digest("hex");
   return new NextResponse(Buffer.from(pdf), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="Factura-${invoice.series || "A"}-${invoice.numberLabel}.pdf"`, "x-forseti-invoice-sha256": sha256, "x-forseti-pdf-source": "historical-print-chromium" } });
