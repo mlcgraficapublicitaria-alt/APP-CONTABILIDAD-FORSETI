@@ -1,0 +1,11 @@
+import { prisma } from "@/lib/renta-fiscal/prisma";
+import type { InvoiceFormState, InvoiceLineDraft, InvoiceSummary } from "@/lib/invoice-printable-document";
+const n=(v:unknown)=>Number(v??0);
+export async function loadInvoicePrintData(id:string){
+ const invoice=await prisma.invoice.findUnique({where:{id},include:{issuerProfile:true,client:true,lines:{orderBy:{sortOrder:"asc"}}}});
+ if(!invoice||invoice.status!=="ISSUED") return null;
+ const form:InvoiceFormState={documentName:invoice.documentName,invoiceDate:invoice.issueDate.toISOString().slice(0,10),invoiceSeries:invoice.series||"A",invoiceNumber:invoice.numberLabel||String(invoice.number).padStart(6,"0"),articleCode:invoice.articleCode||"H",issuerName:invoice.issuerProfile.legalName,issuerTaxId:invoice.issuerProfile.taxId||"",issuerAddress:invoice.issuerProfile.addressLine1||"",issuerPostalCode:invoice.issuerProfile.postalCode||"",issuerCity:invoice.issuerProfile.city||"",issuerEmail:invoice.issuerProfile.email||"",issuerPhone:invoice.issuerProfile.phone||"",issuerBankAccount:invoice.issuerProfile.bankAccount||"",clientName:invoice.client.legalName,clientDetails:invoice.client.notes||[invoice.client.addressLine1,invoice.client.postalCode,invoice.client.city,invoice.client.taxId?`CIF: ${invoice.client.taxId}`:""].filter(Boolean).join("\n"),clientNameFontSize:String(invoice.client.nameFontSize),clientDetailsFontSize:String(invoice.client.detailsFontSize),billedService:invoice.serviceDescription,serviceNotes:invoice.notes||"",baseAmount:String(invoice.subtotalAmount),totalDiscountRate:"0",vatRate:String(invoice.vatRate),irpfRate:String(invoice.irpfRate)};
+ const lines:InvoiceLineDraft[]=invoice.lines.map(l=>({id:l.id,articleCode:l.articleCode||"H",description:l.description,unitPrice:String(l.unitPrice),discountRate:l.unitPrice.equals(0)?"0":String(n(l.discountAmount)/n(l.unitPrice)*100),noCost:l.lineTotalAmount.equals(0)}));
+ const summary:InvoiceSummary={grossBaseAmount:n(invoice.subtotalAmount),totalDiscountRate:0,totalDiscountAmount:0,baseAmount:n(invoice.subtotalAmount),vatRate:n(invoice.vatRate),vatAmount:n(invoice.vatAmount),irpfRate:n(invoice.irpfRate),irpfAmount:n(invoice.irpfAmount),totalAmount:n(invoice.totalAmount)};
+ return {invoice,form,lines,summary};
+}
