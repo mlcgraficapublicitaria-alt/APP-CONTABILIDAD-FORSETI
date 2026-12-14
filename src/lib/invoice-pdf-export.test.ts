@@ -25,7 +25,7 @@ describe("reutilización de exportación PDF de facturas", () => {
   });
 });
 
-import { test, expect } from "vitest";
+import { test } from "vitest";
 import { INVOICE_PRINT_CSS, invoicePrintFilename } from "./invoice-print-shared";
 
 test("la superficie de impresión compartida conserva el contrato A4 y el nombre canónico", () => {
