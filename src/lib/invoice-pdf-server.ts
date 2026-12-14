@@ -35,3 +35,32 @@ export async function renderInvoicePdf(html: string): Promise<Buffer> {
     await rm(directory, { recursive: true, force: true });
   }
 }
+
+/**
+ * Imprime la página autenticada que comparte el componente visual con la UI.
+ * Chromium corre fuera del bundle de Next para evitar las restricciones del
+ * runtime Node de Hostinger.
+ */
+export async function renderInvoiceUrlPdf(url: string, authorization: string): Promise<Buffer> {
+  const parsed = new URL(url);
+  if (!/^https?:$/.test(parsed.protocol)) throw new Error("La URL canónica de impresión no es HTTP(S).");
+  if (!/^Bearer\s+\S+$/i.test(authorization)) throw new Error("Falta la autorización del operador FORSETI.");
+  const directory = await mkdtemp(path.join(tmpdir(), "forseti-invoice-url-pdf-"));
+  const pdfPath = path.join(directory, `${randomUUID()}.pdf`);
+  const scriptPath = path.join(process.cwd(), "scripts", "render-invoice-url-pdf.mjs");
+  try {
+    await execFileAsync(process.execPath, [scriptPath, parsed.toString(), pdfPath], {
+      timeout: PDF_TIMEOUT_MS,
+      maxBuffer: 1024 * 1024,
+      windowsHide: true,
+      env: { ...process.env, FORSETI_RENDER_AUTHORIZATION: authorization },
+    });
+    const pdf = await readFile(pdfPath);
+    if (pdf.length < 512 || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+      throw new Error("La página canónica no generó un PDF válido.");
+    }
+    return pdf;
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
