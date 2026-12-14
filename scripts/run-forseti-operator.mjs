@@ -122,6 +122,22 @@ if (operation === "invoice-pdf-export-remove") {
   if (!response.ok || !result.ok || !result.invoiceIntact || result.exportPresent) { console.error(JSON.stringify({ ...result, ok: false, backupPath })); process.exit(1); }
   console.log(JSON.stringify({ ...result, operation, backupPath, backupSha256: createHash("sha256").update(previous).digest("hex"), rollback: "Restauración canónica pendiente de endpoint específico; conservar la copia privada." }, null, 2)); process.exit(0);
 }
+if (operation === "invoice-pdf-download-exact") {
+  const invoiceId = typeof payload.invoice?.id === "string" ? payload.invoice.id.trim() : "";
+  if (!invoiceId) { console.error(JSON.stringify({ ok: false, error: "La factura no está identificada." })); process.exit(1); }
+  const endpoint = `${baseUrl}/api/agent/invoices/${encodeURIComponent(invoiceId)}/pdf`;
+  const headers = { authorization: `Bearer ${token}` };
+  const response = await fetch(endpoint, { method: "GET", headers });
+  if (!response.ok) { console.error(JSON.stringify({ ok: false, status: response.status, error: "No se pudo descargar la exportación persistida exacta." })); process.exit(1); }
+  const pdf = Buffer.from(await response.arrayBuffer());
+  if (pdf.length < 512 || pdf.subarray(0, 5).toString() !== "%PDF-") { console.error(JSON.stringify({ ok: false, error: "La descarga exacta no devolvió un PDF válido." })); process.exit(1); }
+  const hash = createHash("sha256").update(pdf).digest("hex");
+  const exportDir = path.resolve(".forseti-pdf-runtime", "exports"); mkdirSync(exportDir, { recursive: true, mode: 0o700 });
+  const outputPath = path.join(exportDir, `exact-${invoiceId.replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`); writeFileSync(outputPath, pdf, { mode: 0o600 });
+  const expected = response.headers.get("x-forseti-invoice-sha256");
+  if (!expected || expected !== hash) { console.error(JSON.stringify({ ok: false, outputPath, hash, expected, error: "El SHA-256 descargado no coincide con la exportación persistida." })); process.exit(1); }
+  console.log(JSON.stringify({ ok: true, operation, invoiceId, outputPath, sha256: hash, exactPersisted: response.headers.get("x-forseti-pdf-exact") === "persisted" }, null, 2)); process.exit(0);
+}
 const response = await fetch(`${baseUrl}/api/agent`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ ...payload, operation }) });
 const text = await response.text();
 try { console.log(JSON.stringify(JSON.parse(text), null, 2)); }

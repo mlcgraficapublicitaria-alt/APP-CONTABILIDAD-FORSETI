@@ -29,6 +29,17 @@ function isApprovedPdfTestDraft(invoice: { status: string; series: string | null
     && invoice.documentName === "PRUEBA EXPORTACIÓN PDF — NO EMITIR";
 }
 
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!isForsetiAgentAuthorized(request)) return NextResponse.json({ ok: false, error: "Operador FORSETI no autorizado." }, { status: 401 });
+  const { id } = await context.params;
+  const invoice = await prisma.invoice.findUnique({ where: { id }, select: { id: true, series: true, numberLabel: true, status: true } });
+  if (!invoice) return NextResponse.json({ ok: false, error: "Factura inexistente." }, { status: 404 });
+  const existing = await prisma.invoicePdfExport.findUnique({ where: { invoiceId: id }, select: { sha256: true, pdfBytes: true } });
+  if (!existing) return NextResponse.json({ ok: false, error: "La factura no tiene exportación PDF persistida." }, { status: 404 });
+  const filename = `Factura-${invoice.series || "A"}-${invoice.numberLabel}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
+  return new NextResponse(Uint8Array.from(existing.pdfBytes), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": existing.sha256, "x-forseti-pdf-exact": "persisted", "cache-control": "no-store" } });
+}
+
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   if (!isForsetiAgentAuthorized(request)) return NextResponse.json({ ok: false, error: "Operador FORSETI no autorizado." }, { status: 401 });
   const body = await request.json().catch(() => ({})) as { reexport?: boolean; confirmation?: string };
