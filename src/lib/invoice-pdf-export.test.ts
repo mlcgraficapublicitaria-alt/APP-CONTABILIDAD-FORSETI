@@ -24,3 +24,11 @@ describe("reutilización de exportación PDF de facturas", () => {
     expect(isCurrentInvoicePdfExport({ ...current, rendererKey: "legacy" }, fingerprint)).toBe(false);
   });
 });
+
+import { INVOICE_PRINT_CSS, invoicePrintFilename } from "./invoice-print-shared";
+
+test("la superficie de impresión compartida conserva el contrato A4 y el nombre canónico", () => {
+  expect(INVOICE_PRINT_CSS).toContain("@page { size: A4; margin: 0; }");
+  expect(INVOICE_PRINT_CSS).toContain("print-color-adjust: exact");
+  expect(invoicePrintFilename({ series: "A", numberLabel: "000456" })).toBe("Factura-A-000456.pdf");
+});
