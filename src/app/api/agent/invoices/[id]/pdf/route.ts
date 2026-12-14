@@ -95,3 +95,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const filename = `Factura-${form.invoiceSeries}-${form.invoiceNumber}.pdf`.replace(/[^a-zA-Z0-9._-]/g, "-");
   return new NextResponse(new Uint8Array(pdf), { headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename=\"${filename}\"`, "x-forseti-invoice-sha256": sha256, "x-forseti-pdf-idempotent": reexport ? "reexported" : "created", "cache-control": "no-store" } });
 }
+
+// Operación cerrada: retira únicamente la exportación persistida de A/000456.
+// La copia privada previa y el registro de rollback los realiza el operador.
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!isForsetiAgentAuthorized(request)) return NextResponse.json({ ok: false, error: "Operador FORSETI no autorizado." }, { status: 401 });
+  const body = await request.json().catch(() => ({})) as { confirmation?: string };
+  if (body.confirmation !== "RETIRAR_PDF") return NextResponse.json({ ok: false, error: 'La retirada requiere confirmation: "RETIRAR_PDF".' }, { status: 400 });
+  const { id } = await context.params;
+  const invoice = await prisma.invoice.findUnique({ where: { id }, select: { id: true, series: true, numberLabel: true, status: true } });
+  if (!invoice) return NextResponse.json({ ok: false, error: "Factura inexistente." }, { status: 404 });
+  if (invoice.series !== "A" || invoice.numberLabel !== "000456") return NextResponse.json({ ok: false, error: "Operación cerrada: solo permite retirar el PDF de A/000456." }, { status: 409 });
+  const existing = await prisma.invoicePdfExport.findUnique({ where: { invoiceId: id }, select: { id: true, sha256: true, rendererKey: true } });
+  if (!existing) return NextResponse.json({ ok: true, operation: "invoice-pdf-export-remove", invoiceId: id, removed: false, invoiceIntact: true, exportPresent: false });
+  await prisma.invoicePdfExport.delete({ where: { invoiceId: id } });
+  const remaining = await prisma.invoicePdfExport.findUnique({ where: { invoiceId: id }, select: { id: true } });
+  const intact = await prisma.invoice.findUnique({ where: { id }, select: { id: true, status: true, series: true, numberLabel: true } });
+  return NextResponse.json({ ok: !remaining && !!intact, operation: "invoice-pdf-export-remove", invoiceId: id, removed: !remaining, invoiceIntact: !!intact && intact.status === invoice.status && intact.series === invoice.series && intact.numberLabel === invoice.numberLabel, exportPresent: !!remaining, previous: existing });
+}
