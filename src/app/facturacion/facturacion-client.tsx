@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { buildPrintableInvoiceDocument } from "@/lib/invoice-printable-document";
+import { INVOICE_PRINT_CSS } from "@/lib/invoice-print-shared";
 
 type SavedInvoiceClient = {
   id: string;
@@ -739,6 +740,7 @@ function openPrintablePreview(element: HTMLElement | null, title: string, batch 
     <meta charset="utf-8" />
     <title>${escapeHtml(title)}</title>
     ${styles}
+    <style>${INVOICE_PRINT_CSS}</style>
     <style>
       @page { size: A4; margin: 0; }
       html, body {

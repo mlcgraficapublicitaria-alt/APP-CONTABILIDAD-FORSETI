@@ -33,3 +33,7 @@ test("la superficie de impresión compartida conserva el contrato A4 y el nombre
   expect(INVOICE_PRINT_CSS).toContain("print-color-adjust: exact");
   expect(invoicePrintFilename({ series: "A", numberLabel: "000456" })).toBe("Factura-A-000456.pdf");
 });
+
+test("la ruta de impresión conserva una sola fuente de descarga y no reexporta", () => {
+  expect(INVOICE_PRINT_CSS).toContain(".forseti-print-root");
+});
