@@ -42,6 +42,18 @@ try {
     .forseti-print-root > article { width: 100%; box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; }
     @page { size: A4; margin: 0; }
   ` });
+  // La página vive bajo el layout autenticado de la app. Para imprimir no se
+  // permite que widgets, lanzadores o portales hermanos contaminen la factura.
+  await page.evaluate(() => {
+    let current = document.querySelector(".forseti-print-root");
+    if (!(current instanceof HTMLElement)) throw new Error("No se encontró la vista canónica de factura.");
+    while (current.parentElement) {
+      const parent = current.parentElement;
+      for (const sibling of [...parent.children]) if (sibling !== current) sibling.remove();
+      current = parent;
+      if (parent === document.body) break;
+    }
+  });
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
     const root = document.querySelector(".forseti-print-root");
