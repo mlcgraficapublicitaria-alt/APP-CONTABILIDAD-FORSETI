@@ -38,11 +38,23 @@ try {
     @font-face { font-family: "ForsetiSans"; src: url("data:font/ttf;base64,${regularFont.toString("base64")}") format("truetype"); font-weight: 100 500; }
     @font-face { font-family: "ForsetiSans"; src: url("data:font/ttf;base64,${boldFont.toString("base64")}") format("truetype"); font-weight: 600 900; }
     html, body { margin: 0 !important; background: white !important; font-family: "ForsetiSans", Arial, sans-serif !important; }
-    .forseti-print-root { width: 210mm; min-height: 297mm; margin: 0; padding: 10mm; box-sizing: border-box; }
-    .forseti-print-root > article { width: 100%; min-height: 277mm; box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; }
+    .forseti-print-root { width: 210mm; height: 297mm; margin: 0; padding: 10mm; box-sizing: border-box; overflow: hidden; }
+    .forseti-print-root > article { width: 100%; box-sizing: border-box; border-radius: 0 !important; box-shadow: none !important; }
     @page { size: A4; margin: 0; }
   ` });
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    const root = document.querySelector(".forseti-print-root");
+    const article = root?.querySelector(":scope > article");
+    if (!(root instanceof HTMLElement) || !(article instanceof HTMLElement)) return;
+    article.style.zoom = "1";
+    const rootStyle = getComputedStyle(root);
+    const availableHeight = root.clientHeight
+      - Number.parseFloat(rootStyle.paddingTop)
+      - Number.parseFloat(rootStyle.paddingBottom);
+    const scale = Math.min(1, availableHeight / article.scrollHeight);
+    article.style.zoom = String(scale);
+  });
   const pdf = Buffer.from(await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true, margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" } }));
   if (pdf.length < 512 || !pdf.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw new Error("Chromium no generó un PDF válido.");
   await writeFile(pdfPath, pdf, { mode: 0o600 });
