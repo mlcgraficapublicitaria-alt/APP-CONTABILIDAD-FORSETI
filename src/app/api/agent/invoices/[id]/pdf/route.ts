@@ -51,13 +51,24 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const issuerBankAccount = typeof metadata.issuerBankAccount === "string" && metadata.issuerBankAccount.trim()
     ? metadata.issuerBankAccount.trim()
     : invoice.issuerProfile.bankAccount || "";
+  // La vista de facturas emitidas usa la ficha textual guardada del cliente
+  // (client.notes). El PDF persistido debe consumir exactamente esa misma
+  // fuente, no reconstruir otra dirección con campos administrativos.
+  const clientDetails = invoice.client.notes?.trim()
+    || [invoice.client.addressLine1, invoice.client.postalCode, invoice.client.city, invoice.client.taxId ? `CIF: ${invoice.client.taxId}` : ""].filter(Boolean).join("\n");
+  const totalDiscountRate = typeof metadata.totalDiscountRate === "number" && Number.isFinite(metadata.totalDiscountRate)
+    ? metadata.totalDiscountRate
+    : 0;
+  const totalDiscountAmount = typeof metadata.totalDiscountAmount === "number" && Number.isFinite(metadata.totalDiscountAmount)
+    ? metadata.totalDiscountAmount
+    : 0;
   const form: InvoiceFormState = {
     documentName: invoice.documentName, invoiceDate: invoice.issueDate.toISOString().slice(0, 10), invoiceSeries: invoice.series || "A", invoiceNumber: invoice.numberLabel || String(invoice.number).padStart(6, "0"), articleCode: invoice.articleCode || "H",
     issuerName: invoice.issuerProfile.legalName, issuerTaxId: invoice.issuerProfile.taxId || "", issuerAddress: invoice.issuerProfile.addressLine1 || "", issuerPostalCode: invoice.issuerProfile.postalCode || "", issuerCity: invoice.issuerProfile.city || "", issuerEmail: invoice.issuerProfile.email || "", issuerPhone: invoice.issuerProfile.phone || "", issuerBankAccount,
-    clientName: invoice.client.legalName, clientDetails: [invoice.client.addressLine1, invoice.client.postalCode, invoice.client.city, invoice.client.taxId ? `CIF: ${invoice.client.taxId}` : ""].filter(Boolean).join("\n"), clientNameFontSize: String(invoice.client.nameFontSize), clientDetailsFontSize: String(invoice.client.detailsFontSize), billedService: invoice.serviceDescription, serviceNotes: invoice.notes || "", baseAmount: String(invoice.subtotalAmount), totalDiscountRate: "0", vatRate: String(invoice.vatRate), irpfRate: String(invoice.irpfRate),
+    clientName: invoice.client.legalName, clientDetails, clientNameFontSize: String(invoice.client.nameFontSize), clientDetailsFontSize: String(invoice.client.detailsFontSize), billedService: invoice.serviceDescription, serviceNotes: invoice.notes || "", baseAmount: String(invoice.subtotalAmount), totalDiscountRate: String(totalDiscountRate), vatRate: String(invoice.vatRate), irpfRate: String(invoice.irpfRate),
   };
   const lines: InvoiceLineDraft[] = invoice.lines.map((line, index) => ({ id: line.id, articleCode: line.articleCode || "H", description: line.description, unitPrice: String(line.unitPrice), discountRate: line.unitPrice.equals(0) ? "0" : String(asNumber(line.discountAmount) / asNumber(line.unitPrice) * 100), noCost: line.lineTotalAmount.equals(0), notes: typeof lineNotes[index] === "string" ? lineNotes[index] : "" }));
-  const summary: InvoiceSummary = { grossBaseAmount: asNumber(invoice.subtotalAmount), totalDiscountRate: 0, totalDiscountAmount: 0, baseAmount: asNumber(invoice.subtotalAmount), vatRate: asNumber(invoice.vatRate), vatAmount: asNumber(invoice.vatAmount), irpfRate: asNumber(invoice.irpfRate), irpfAmount: asNumber(invoice.irpfAmount), totalAmount: asNumber(invoice.totalAmount) };
+  const summary: InvoiceSummary = { grossBaseAmount: asNumber(invoice.subtotalAmount) + totalDiscountAmount, totalDiscountRate, totalDiscountAmount, baseAmount: asNumber(invoice.subtotalAmount), vatRate: asNumber(invoice.vatRate), vatAmount: asNumber(invoice.vatAmount), irpfRate: asNumber(invoice.irpfRate), irpfAmount: asNumber(invoice.irpfAmount), totalAmount: asNumber(invoice.totalAmount) };
   const html = buildPrintableInvoiceDocument(form, summary, lines);
   const sourceFingerprint = invoicePdfSourceFingerprint(html);
   if (!reexport && existing && isCurrentInvoicePdfExport(existing, sourceFingerprint)) {
