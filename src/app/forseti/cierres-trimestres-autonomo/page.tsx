@@ -13,13 +13,13 @@ export default async function CierresTrimestresAutonomoPage() {
     <div className="min-h-screen bg-[#0b1020] text-white">
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-10">
         <ForsetiShellHeader />
-        <section className="flex flex-col gap-4 border-b border-white/10 pb-5">
+        <section className="flex flex-col items-center gap-4 border-b border-white/10 pb-5">
           <SectionNav
             sections={SECTIONS}
             selectedMonth={getDefaultMonthLabel()}
             activeSectionOverride="herramientas"
           />
-          <div className="border-t border-white/10 pt-4">
+          <div className="flex w-full justify-center border-t border-white/10 pt-4">
             <ToolsNav activeTool="cierres-trimestres-autonomo" />
           </div>
         </section>
