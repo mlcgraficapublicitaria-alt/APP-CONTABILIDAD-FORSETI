@@ -67,9 +67,11 @@ export default async function ForsetiHorasAuditoriaPage() {
           </div>
         </header>
 
-        <section className="flex flex-col gap-4 border-b border-white/10 pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <section className="flex flex-col gap-4 border-b border-white/10 pb-5">
           <SectionNav sections={SECTIONS} selectedMonth={selectedMonth} activeSectionOverride="herramientas" />
-          <ToolsNav activeTool="horas-auditoria" />
+          <div className="border-t border-white/10 pt-4">
+            <ToolsNav activeTool="horas-auditoria" />
+          </div>
         </section>
 
         <section className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-5 shadow-sm backdrop-blur">

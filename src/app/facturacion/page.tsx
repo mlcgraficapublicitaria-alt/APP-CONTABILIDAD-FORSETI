@@ -18,9 +18,11 @@ export default async function FacturacionPage() {
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-6 py-10">
         <ForsetiShellHeader />
 
-        <section className="flex flex-col gap-4 border-b border-white/10 pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <section className="flex flex-col gap-4 border-b border-white/10 pb-5">
           <SectionNav sections={SECTIONS} selectedMonth={selectedMonth} activeSectionOverride="herramientas" />
-          <ToolsNav activeTool="facturacion" />
+          <div className="border-t border-white/10 pt-4">
+            <ToolsNav activeTool="facturacion" />
+          </div>
         </section>
 
         <section className="rounded-2xl border border-[#87ba2f]/25 bg-[linear-gradient(135deg,rgba(135,186,47,0.18),rgba(15,23,42,0.38))] p-5 text-center shadow-sm backdrop-blur">
