@@ -128,6 +128,11 @@ export type InvoiceBankAccount = Prisma.InvoiceBankAccountModel
  */
 export type Invoice = Prisma.InvoiceModel
 /**
+ * Model InvoicePdfExport
+ * 
+ */
+export type InvoicePdfExport = Prisma.InvoicePdfExportModel
+/**
  * Model InvoiceLine
  * 
  */

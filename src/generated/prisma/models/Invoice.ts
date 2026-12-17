@@ -342,7 +342,7 @@ export type InvoiceGroupByOutputType = {
   _max: InvoiceMaxAggregateOutputType | null
 }
 
-type GetInvoiceGroupByPayload<T extends InvoiceGroupByArgs> = Prisma.PrismaPromise<
+export type GetInvoiceGroupByPayload<T extends InvoiceGroupByArgs> = Prisma.PrismaPromise<
   Array<
     Prisma.PickEnumerable<InvoiceGroupByOutputType, T['by']> &
       {
@@ -389,6 +389,7 @@ export type InvoiceWhereInput = {
   template?: Prisma.XOR<Prisma.InvoiceTemplateNullableScalarRelationFilter, Prisma.InvoiceTemplateWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   lines?: Prisma.InvoiceLineListRelationFilter
+  pdfExports?: Prisma.InvoicePdfExportListRelationFilter
 }
 
 export type InvoiceOrderByWithRelationInput = {
@@ -420,6 +421,7 @@ export type InvoiceOrderByWithRelationInput = {
   template?: Prisma.InvoiceTemplateOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
   lines?: Prisma.InvoiceLineOrderByRelationAggregateInput
+  pdfExports?: Prisma.InvoicePdfExportOrderByRelationAggregateInput
   _relevance?: Prisma.InvoiceOrderByRelevanceInput
 }
 
@@ -456,6 +458,7 @@ export type InvoiceWhereUniqueInput = Prisma.AtLeast<{
   template?: Prisma.XOR<Prisma.InvoiceTemplateNullableScalarRelationFilter, Prisma.InvoiceTemplateWhereInput> | null
   createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   lines?: Prisma.InvoiceLineListRelationFilter
+  pdfExports?: Prisma.InvoicePdfExportListRelationFilter
 }, "id" | "series_numberLabel">
 
 export type InvoiceOrderByWithAggregationInput = {
@@ -543,6 +546,7 @@ export type InvoiceCreateInput = {
   template?: Prisma.InvoiceTemplateCreateNestedOneWithoutInvoicesInput
   createdBy?: Prisma.UserCreateNestedOneWithoutInvoicesInput
   lines?: Prisma.InvoiceLineCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateInput = {
@@ -570,6 +574,7 @@ export type InvoiceUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lines?: Prisma.InvoiceLineUncheckedCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUpdateInput = {
@@ -597,6 +602,7 @@ export type InvoiceUpdateInput = {
   template?: Prisma.InvoiceTemplateUpdateOneWithoutInvoicesNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutInvoicesNestedInput
   lines?: Prisma.InvoiceLineUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateInput = {
@@ -624,6 +630,7 @@ export type InvoiceUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.InvoiceLineUncheckedUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceCreateManyInput = {
@@ -1004,6 +1011,20 @@ export type DecimalFieldUpdateOperationsInput = {
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
+export type InvoiceCreateNestedOneWithoutPdfExportsInput = {
+  create?: Prisma.XOR<Prisma.InvoiceCreateWithoutPdfExportsInput, Prisma.InvoiceUncheckedCreateWithoutPdfExportsInput>
+  connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutPdfExportsInput
+  connect?: Prisma.InvoiceWhereUniqueInput
+}
+
+export type InvoiceUpdateOneRequiredWithoutPdfExportsNestedInput = {
+  create?: Prisma.XOR<Prisma.InvoiceCreateWithoutPdfExportsInput, Prisma.InvoiceUncheckedCreateWithoutPdfExportsInput>
+  connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutPdfExportsInput
+  upsert?: Prisma.InvoiceUpsertWithoutPdfExportsInput
+  connect?: Prisma.InvoiceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InvoiceUpdateToOneWithWhereWithoutPdfExportsInput, Prisma.InvoiceUpdateWithoutPdfExportsInput>, Prisma.InvoiceUncheckedUpdateWithoutPdfExportsInput>
+}
+
 export type InvoiceCreateNestedOneWithoutLinesInput = {
   create?: Prisma.XOR<Prisma.InvoiceCreateWithoutLinesInput, Prisma.InvoiceUncheckedCreateWithoutLinesInput>
   connectOrCreate?: Prisma.InvoiceCreateOrConnectWithoutLinesInput
@@ -1042,6 +1063,7 @@ export type InvoiceCreateWithoutCreatedByInput = {
   client: Prisma.InvoiceClientCreateNestedOneWithoutInvoicesInput
   template?: Prisma.InvoiceTemplateCreateNestedOneWithoutInvoicesInput
   lines?: Prisma.InvoiceLineCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutCreatedByInput = {
@@ -1068,6 +1090,7 @@ export type InvoiceUncheckedCreateWithoutCreatedByInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lines?: Prisma.InvoiceLineUncheckedCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutCreatedByInput = {
@@ -1149,6 +1172,7 @@ export type InvoiceCreateWithoutIssuerProfileInput = {
   template?: Prisma.InvoiceTemplateCreateNestedOneWithoutInvoicesInput
   createdBy?: Prisma.UserCreateNestedOneWithoutInvoicesInput
   lines?: Prisma.InvoiceLineCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutIssuerProfileInput = {
@@ -1175,6 +1199,7 @@ export type InvoiceUncheckedCreateWithoutIssuerProfileInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lines?: Prisma.InvoiceLineUncheckedCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutIssuerProfileInput = {
@@ -1227,6 +1252,7 @@ export type InvoiceCreateWithoutClientInput = {
   template?: Prisma.InvoiceTemplateCreateNestedOneWithoutInvoicesInput
   createdBy?: Prisma.UserCreateNestedOneWithoutInvoicesInput
   lines?: Prisma.InvoiceLineCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutClientInput = {
@@ -1253,6 +1279,7 @@ export type InvoiceUncheckedCreateWithoutClientInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lines?: Prisma.InvoiceLineUncheckedCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutClientInput = {
@@ -1305,6 +1332,7 @@ export type InvoiceCreateWithoutTemplateInput = {
   client: Prisma.InvoiceClientCreateNestedOneWithoutInvoicesInput
   createdBy?: Prisma.UserCreateNestedOneWithoutInvoicesInput
   lines?: Prisma.InvoiceLineCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutTemplateInput = {
@@ -1331,6 +1359,7 @@ export type InvoiceUncheckedCreateWithoutTemplateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   lines?: Prisma.InvoiceLineUncheckedCreateNestedManyWithoutInvoiceInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutTemplateInput = {
@@ -1359,6 +1388,130 @@ export type InvoiceUpdateManyWithWhereWithoutTemplateInput = {
   data: Prisma.XOR<Prisma.InvoiceUpdateManyMutationInput, Prisma.InvoiceUncheckedUpdateManyWithoutTemplateInput>
 }
 
+export type InvoiceCreateWithoutPdfExportsInput = {
+  id?: string
+  status?: $Enums.InvoiceStatus
+  documentName: string
+  series?: string | null
+  numberLabel?: string
+  number: number
+  issueDate: Date | string
+  articleCode?: string | null
+  serviceDescription: string
+  subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatRate: runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfRate: runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: string | null
+  renderedHtml?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  issuerProfile: Prisma.InvoiceIssuerProfileCreateNestedOneWithoutInvoicesInput
+  client: Prisma.InvoiceClientCreateNestedOneWithoutInvoicesInput
+  template?: Prisma.InvoiceTemplateCreateNestedOneWithoutInvoicesInput
+  createdBy?: Prisma.UserCreateNestedOneWithoutInvoicesInput
+  lines?: Prisma.InvoiceLineCreateNestedManyWithoutInvoiceInput
+}
+
+export type InvoiceUncheckedCreateWithoutPdfExportsInput = {
+  id?: string
+  issuerProfileId: string
+  clientId: string
+  templateId?: string | null
+  createdById?: string | null
+  status?: $Enums.InvoiceStatus
+  documentName: string
+  series?: string | null
+  numberLabel?: string
+  number: number
+  issueDate: Date | string
+  articleCode?: string | null
+  serviceDescription: string
+  subtotalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatRate: runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfRate: runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: string | null
+  renderedHtml?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lines?: Prisma.InvoiceLineUncheckedCreateNestedManyWithoutInvoiceInput
+}
+
+export type InvoiceCreateOrConnectWithoutPdfExportsInput = {
+  where: Prisma.InvoiceWhereUniqueInput
+  create: Prisma.XOR<Prisma.InvoiceCreateWithoutPdfExportsInput, Prisma.InvoiceUncheckedCreateWithoutPdfExportsInput>
+}
+
+export type InvoiceUpsertWithoutPdfExportsInput = {
+  update: Prisma.XOR<Prisma.InvoiceUpdateWithoutPdfExportsInput, Prisma.InvoiceUncheckedUpdateWithoutPdfExportsInput>
+  create: Prisma.XOR<Prisma.InvoiceCreateWithoutPdfExportsInput, Prisma.InvoiceUncheckedCreateWithoutPdfExportsInput>
+  where?: Prisma.InvoiceWhereInput
+}
+
+export type InvoiceUpdateToOneWithWhereWithoutPdfExportsInput = {
+  where?: Prisma.InvoiceWhereInput
+  data: Prisma.XOR<Prisma.InvoiceUpdateWithoutPdfExportsInput, Prisma.InvoiceUncheckedUpdateWithoutPdfExportsInput>
+}
+
+export type InvoiceUpdateWithoutPdfExportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+  documentName?: Prisma.StringFieldUpdateOperationsInput | string
+  series?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  numberLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  issueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  articleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  serviceDescription?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  renderedHtml?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  issuerProfile?: Prisma.InvoiceIssuerProfileUpdateOneRequiredWithoutInvoicesNestedInput
+  client?: Prisma.InvoiceClientUpdateOneRequiredWithoutInvoicesNestedInput
+  template?: Prisma.InvoiceTemplateUpdateOneWithoutInvoicesNestedInput
+  createdBy?: Prisma.UserUpdateOneWithoutInvoicesNestedInput
+  lines?: Prisma.InvoiceLineUpdateManyWithoutInvoiceNestedInput
+}
+
+export type InvoiceUncheckedUpdateWithoutPdfExportsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  issuerProfileId?: Prisma.StringFieldUpdateOperationsInput | string
+  clientId?: Prisma.StringFieldUpdateOperationsInput | string
+  templateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumInvoiceStatusFieldUpdateOperationsInput | $Enums.InvoiceStatus
+  documentName?: Prisma.StringFieldUpdateOperationsInput | string
+  series?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  numberLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  issueDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  articleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  serviceDescription?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  vatAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfRate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  irpfAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  renderedHtml?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lines?: Prisma.InvoiceLineUncheckedUpdateManyWithoutInvoiceNestedInput
+}
+
 export type InvoiceCreateWithoutLinesInput = {
   id?: string
   status?: $Enums.InvoiceStatus
@@ -1383,6 +1536,7 @@ export type InvoiceCreateWithoutLinesInput = {
   client: Prisma.InvoiceClientCreateNestedOneWithoutInvoicesInput
   template?: Prisma.InvoiceTemplateCreateNestedOneWithoutInvoicesInput
   createdBy?: Prisma.UserCreateNestedOneWithoutInvoicesInput
+  pdfExports?: Prisma.InvoicePdfExportCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceUncheckedCreateWithoutLinesInput = {
@@ -1409,6 +1563,7 @@ export type InvoiceUncheckedCreateWithoutLinesInput = {
   renderedHtml?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  pdfExports?: Prisma.InvoicePdfExportUncheckedCreateNestedManyWithoutInvoiceInput
 }
 
 export type InvoiceCreateOrConnectWithoutLinesInput = {
@@ -1451,6 +1606,7 @@ export type InvoiceUpdateWithoutLinesInput = {
   client?: Prisma.InvoiceClientUpdateOneRequiredWithoutInvoicesNestedInput
   template?: Prisma.InvoiceTemplateUpdateOneWithoutInvoicesNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutInvoicesNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutLinesInput = {
@@ -1477,6 +1633,7 @@ export type InvoiceUncheckedUpdateWithoutLinesInput = {
   renderedHtml?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  pdfExports?: Prisma.InvoicePdfExportUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceCreateManyCreatedByInput = {
@@ -1528,6 +1685,7 @@ export type InvoiceUpdateWithoutCreatedByInput = {
   client?: Prisma.InvoiceClientUpdateOneRequiredWithoutInvoicesNestedInput
   template?: Prisma.InvoiceTemplateUpdateOneWithoutInvoicesNestedInput
   lines?: Prisma.InvoiceLineUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutCreatedByInput = {
@@ -1554,6 +1712,7 @@ export type InvoiceUncheckedUpdateWithoutCreatedByInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.InvoiceLineUncheckedUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateManyWithoutCreatedByInput = {
@@ -1630,6 +1789,7 @@ export type InvoiceUpdateWithoutIssuerProfileInput = {
   template?: Prisma.InvoiceTemplateUpdateOneWithoutInvoicesNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutInvoicesNestedInput
   lines?: Prisma.InvoiceLineUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutIssuerProfileInput = {
@@ -1656,6 +1816,7 @@ export type InvoiceUncheckedUpdateWithoutIssuerProfileInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.InvoiceLineUncheckedUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateManyWithoutIssuerProfileInput = {
@@ -1732,6 +1893,7 @@ export type InvoiceUpdateWithoutClientInput = {
   template?: Prisma.InvoiceTemplateUpdateOneWithoutInvoicesNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutInvoicesNestedInput
   lines?: Prisma.InvoiceLineUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutClientInput = {
@@ -1758,6 +1920,7 @@ export type InvoiceUncheckedUpdateWithoutClientInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.InvoiceLineUncheckedUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateManyWithoutClientInput = {
@@ -1834,6 +1997,7 @@ export type InvoiceUpdateWithoutTemplateInput = {
   client?: Prisma.InvoiceClientUpdateOneRequiredWithoutInvoicesNestedInput
   createdBy?: Prisma.UserUpdateOneWithoutInvoicesNestedInput
   lines?: Prisma.InvoiceLineUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateWithoutTemplateInput = {
@@ -1860,6 +2024,7 @@ export type InvoiceUncheckedUpdateWithoutTemplateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lines?: Prisma.InvoiceLineUncheckedUpdateManyWithoutInvoiceNestedInput
+  pdfExports?: Prisma.InvoicePdfExportUncheckedUpdateManyWithoutInvoiceNestedInput
 }
 
 export type InvoiceUncheckedUpdateManyWithoutTemplateInput = {
@@ -1894,10 +2059,12 @@ export type InvoiceUncheckedUpdateManyWithoutTemplateInput = {
 
 export type InvoiceCountOutputType = {
   lines: number
+  pdfExports: number
 }
 
 export type InvoiceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   lines?: boolean | InvoiceCountOutputTypeCountLinesArgs
+  pdfExports?: boolean | InvoiceCountOutputTypeCountPdfExportsArgs
 }
 
 /**
@@ -1915,6 +2082,13 @@ export type InvoiceCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Exte
  */
 export type InvoiceCountOutputTypeCountLinesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.InvoiceLineWhereInput
+}
+
+/**
+ * InvoiceCountOutputType without action
+ */
+export type InvoiceCountOutputTypeCountPdfExportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InvoicePdfExportWhereInput
 }
 
 
@@ -1947,6 +2121,7 @@ export type InvoiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   template?: boolean | Prisma.Invoice$templateArgs<ExtArgs>
   createdBy?: boolean | Prisma.Invoice$createdByArgs<ExtArgs>
   lines?: boolean | Prisma.Invoice$linesArgs<ExtArgs>
+  pdfExports?: boolean | Prisma.Invoice$pdfExportsArgs<ExtArgs>
   _count?: boolean | Prisma.InvoiceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["invoice"]>
 
@@ -1985,6 +2160,7 @@ export type InvoiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   template?: boolean | Prisma.Invoice$templateArgs<ExtArgs>
   createdBy?: boolean | Prisma.Invoice$createdByArgs<ExtArgs>
   lines?: boolean | Prisma.Invoice$linesArgs<ExtArgs>
+  pdfExports?: boolean | Prisma.Invoice$pdfExportsArgs<ExtArgs>
   _count?: boolean | Prisma.InvoiceCountOutputTypeDefaultArgs<ExtArgs>
 }
 
@@ -1996,6 +2172,7 @@ export type $InvoicePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     template: Prisma.$InvoiceTemplatePayload<ExtArgs> | null
     createdBy: Prisma.$UserPayload<ExtArgs> | null
     lines: Prisma.$InvoiceLinePayload<ExtArgs>[]
+    pdfExports: Prisma.$InvoicePdfExportPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2366,6 +2543,7 @@ export interface Prisma__InvoiceClient<T, Null = never, ExtArgs extends runtime.
   template<T extends Prisma.Invoice$templateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$templateArgs<ExtArgs>>): Prisma.Prisma__InvoiceTemplateClient<runtime.Types.Result.GetResult<Prisma.$InvoiceTemplatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.Invoice$createdByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$createdByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   lines<T extends Prisma.Invoice$linesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$linesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvoiceLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pdfExports<T extends Prisma.Invoice$pdfExportsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Invoice$pdfExportsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvoicePdfExportPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2614,6 +2792,11 @@ export type InvoiceFindManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Skip the first `n` Invoices.
    */
   skip?: number
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+   * 
+   * Filter by unique combinations of Invoices.
+   */
   distinct?: Prisma.InvoiceScalarFieldEnum | Prisma.InvoiceScalarFieldEnum[]
 }
 
@@ -2820,6 +3003,30 @@ export type Invoice$linesArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.InvoiceLineScalarFieldEnum | Prisma.InvoiceLineScalarFieldEnum[]
+}
+
+/**
+ * Invoice.pdfExports
+ */
+export type Invoice$pdfExportsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InvoicePdfExport
+   */
+  select?: Prisma.InvoicePdfExportSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InvoicePdfExport
+   */
+  omit?: Prisma.InvoicePdfExportOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InvoicePdfExportInclude<ExtArgs> | null
+  where?: Prisma.InvoicePdfExportWhereInput
+  orderBy?: Prisma.InvoicePdfExportOrderByWithRelationInput | Prisma.InvoicePdfExportOrderByWithRelationInput[]
+  cursor?: Prisma.InvoicePdfExportWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InvoicePdfExportScalarFieldEnum | Prisma.InvoicePdfExportScalarFieldEnum[]
 }
 
 /**

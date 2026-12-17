@@ -24,28 +24,30 @@ export const Decimal = runtime.Decimal
 
 
 export const NullTypes = {
-  DbNull: runtime.objectEnumValues.classes.DbNull as (new (secret: never) => typeof runtime.objectEnumValues.instances.DbNull),
-  JsonNull: runtime.objectEnumValues.classes.JsonNull as (new (secret: never) => typeof runtime.objectEnumValues.instances.JsonNull),
-  AnyNull: runtime.objectEnumValues.classes.AnyNull as (new (secret: never) => typeof runtime.objectEnumValues.instances.AnyNull),
+  DbNull: runtime.NullTypes.DbNull as (new (secret: never) => typeof runtime.DbNull),
+  JsonNull: runtime.NullTypes.JsonNull as (new (secret: never) => typeof runtime.JsonNull),
+  AnyNull: runtime.NullTypes.AnyNull as (new (secret: never) => typeof runtime.AnyNull),
 }
 /**
  * Helper for filtering JSON entries that have `null` on the database (empty on the db)
  *
  * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
  */
-export const DbNull = runtime.objectEnumValues.instances.DbNull
+export const DbNull = runtime.DbNull
+
 /**
  * Helper for filtering JSON entries that have JSON `null` values (not empty on the db)
  *
  * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
  */
-export const JsonNull = runtime.objectEnumValues.instances.JsonNull
+export const JsonNull = runtime.JsonNull
+
 /**
  * Helper for filtering JSON entries that are `Prisma.DbNull` or `Prisma.JsonNull`
  *
  * @see https://www.prisma.io/docs/concepts/components/prisma-client/working-with-fields/working-with-json-fields#filtering-on-a-json-field
  */
-export const AnyNull = runtime.objectEnumValues.instances.AnyNull
+export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
@@ -71,6 +73,7 @@ export const ModelName = {
   InvoiceService: 'InvoiceService',
   InvoiceBankAccount: 'InvoiceBankAccount',
   Invoice: 'Invoice',
+  InvoicePdfExport: 'InvoicePdfExport',
   InvoiceLine: 'InvoiceLine'
 } as const
 
@@ -465,6 +468,20 @@ export const InvoiceScalarFieldEnum = {
 export type InvoiceScalarFieldEnum = (typeof InvoiceScalarFieldEnum)[keyof typeof InvoiceScalarFieldEnum]
 
 
+export const InvoicePdfExportScalarFieldEnum = {
+  id: 'id',
+  invoiceId: 'invoiceId',
+  sha256: 'sha256',
+  rendererKey: 'rendererKey',
+  sourceFingerprint: 'sourceFingerprint',
+  pdfBytes: 'pdfBytes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InvoicePdfExportScalarFieldEnum = (typeof InvoicePdfExportScalarFieldEnum)[keyof typeof InvoicePdfExportScalarFieldEnum]
+
+
 export const InvoiceLineScalarFieldEnum = {
   id: 'id',
   invoiceId: 'invoiceId',
@@ -791,6 +808,17 @@ export const InvoiceOrderByRelevanceFieldEnum = {
 } as const
 
 export type InvoiceOrderByRelevanceFieldEnum = (typeof InvoiceOrderByRelevanceFieldEnum)[keyof typeof InvoiceOrderByRelevanceFieldEnum]
+
+
+export const InvoicePdfExportOrderByRelevanceFieldEnum = {
+  id: 'id',
+  invoiceId: 'invoiceId',
+  sha256: 'sha256',
+  rendererKey: 'rendererKey',
+  sourceFingerprint: 'sourceFingerprint'
+} as const
+
+export type InvoicePdfExportOrderByRelevanceFieldEnum = (typeof InvoicePdfExportOrderByRelevanceFieldEnum)[keyof typeof InvoicePdfExportOrderByRelevanceFieldEnum]
 
 
 export const InvoiceLineOrderByRelevanceFieldEnum = {
