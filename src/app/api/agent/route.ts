@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isForsetiAgentAuthorized } from "@/lib/agent-auth";
+import { parseCompleteClientEdit } from "@/lib/forseti-client-edit/validation";
 import { compareHours } from "@/lib/forseti-hours-compare";
 import { readMonthlyHoursPdfFromDrive } from "@/lib/forseti-hours-drive";
 import { extractPdfDebugRows, extractPdfHours } from "@/lib/forseti-hours-pdf";
@@ -270,6 +271,28 @@ export async function POST(request: Request) {
     } catch (error) {
       return errorResponse(error);
     }
+  }
+  if (body.operation === "client-update") {
+    // Canonical FORSETI mutation: requires a complete record and never creates clients.
+    try {
+      const input = parseCompleteClientEdit(body.client ?? {});
+      const existing = await prisma.invoiceClient.findUnique({ where: { id: input.id } });
+      if (!existing) return NextResponse.json({ ok: false, error: "No se encontró el cliente que quieres actualizar." }, { status: 404 });
+      const fields = ["legalName", "taxId", "addressLine1", "addressLine2", "postalCode", "city", "province", "country", "email", "phone", "notes"] as const;
+      const unchanged = fields.every((field) => existing[field] === input[field]);
+      if (unchanged) return NextResponse.json({ ok: true, operation: body.operation, idempotent: true, data: { id: existing.id, updatedAt: existing.updatedAt } });
+      const client = await prisma.$transaction(async (tx) => {
+        const updated = await tx.invoiceClient.update({ where: { id: input.id }, data: Object.fromEntries(fields.map((field) => [field, input[field]])) });
+        await tx.auditEvent.create({ data: {
+          action: "FORSETI_CLIENT_UPDATED", entity: "InvoiceClient", entityId: updated.id,
+          metadata: JSON.stringify({ actorRole: "FORSETI_AGENT", operation: "client-update", changedFields: fields.filter((field) => existing[field] !== input[field]) }),
+        } });
+        return updated;
+      });
+      const verified = await prisma.invoiceClient.findUnique({ where: { id: client.id }, select: { id: true, legalName: true, taxId: true, addressLine1: true, postalCode: true, city: true, country: true, email: true, updatedAt: true } });
+      if (!verified || verified.legalName !== input.legalName || verified.taxId !== input.taxId || verified.addressLine1 !== input.addressLine1 || verified.email !== input.email) throw new Error("La verificación posterior no coincide con la ficha solicitada.");
+      return NextResponse.json({ ok: true, operation: body.operation, idempotent: false, data: { id: verified.id, updatedAt: verified.updatedAt } });
+    } catch (error) { return errorResponse(error); }
   }
   if (body.operation === "client-upsert") {
     const input = body.client ?? {};
