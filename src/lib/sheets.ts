@@ -788,8 +788,8 @@ async function findAnnualIncomeHistoryWithNetWithPasivos(rows: string[][]) {
 }
 
 async function getMonthlyNetWithPasivos(month: string) {
-  const sheetId = getForsetiSheetId(month);
   try {
+    const sheetId = getForsetiSheetId(month);
     const finance = await getRange(`${month}!AA1:AZ90`, sheetId);
     const netValues = findValuesBelowHeader(finance, "TOTAL INGRESOS NETOS");
     const totalNeto = netValues[0] ?? "—";
