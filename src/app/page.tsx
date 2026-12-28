@@ -5,7 +5,7 @@ import { YearSelect } from "./year-select";
 import { SectionNav } from "./section-nav";
 import { ToolsNav } from "./tools-nav";
 import { ClientHoursEditor } from "./client-hours-editor";
-import { getDefaultMonthLabel, getMonthsForYear, getYearFromMonth, isSupportedMonth, MONTH_NAMES, SECTIONS, SUPPORTED_EXERCISES } from "./navigation";
+import { getDefaultMonthLabel, isSupportedMonth, MONTH_NAMES, SECTIONS, SUPPORTED_EXERCISES, SUPPORTED_MONTHS } from "./navigation";
 import { hasValidSession } from "@/lib/auth";
 import { getDashboardData } from "@/lib/sheets";
 
@@ -929,7 +929,7 @@ export default async function Home({ searchParams }: HomeProps) {
         <section className="sticky top-0 z-30 -mx-6 flex flex-col gap-4 border-b border-white/10 bg-[#0b1020]/95 px-6 py-4 shadow-[0_14px_30px_rgba(0,0,0,0.22)] backdrop-blur lg:flex-row lg:items-end lg:justify-between">
           <SectionNav sections={SECTIONS} selectedMonth={selectedMonth} />
 
-          {selectedSection === "historial" ? <YearSelect years={annualYears} selectedYear={selectedYear} selectedMonth={selectedMonth} section="historial" /> : selectedSection === "mes" ? <MonthSelect months={getMonthsForYear(getYearFromMonth(selectedMonth) ?? 2027)} selectedMonth={selectedMonth} section="mes" /> : null}
+          {selectedSection === "historial" ? <YearSelect years={annualYears} selectedYear={selectedYear} selectedMonth={selectedMonth} section="historial" /> : selectedSection === "mes" ? <MonthSelect months={SUPPORTED_MONTHS} selectedMonth={selectedMonth} section="mes" /> : null}
         </section>
 
         {selectedSection === "mes" ? (
