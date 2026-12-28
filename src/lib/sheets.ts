@@ -1,3 +1,4 @@
+import { resolveSupportedMonth } from "@/app/navigation";
 import { FORSETI_SHEET_IDS, getForsetiSheetId } from "./forseti-sheet-registry";
 
 export const DEFAULT_SHEET_ID = FORSETI_SHEET_IDS[2026];
@@ -809,6 +810,9 @@ async function getMonthlyNetWithPasivos(month: string) {
 }
 
 export async function getDashboardData(month = DEFAULT_MONTH): Promise<DashboardData> {
+  // Keep the data layer defensive too: SSR callers other than the home route
+  // must never pass a stale month through to the Sheets registry.
+  month = resolveSupportedMonth(month);
   const sheetId = getForsetiSheetId(month);
   let summary: string[][];
   let finance: string[][];
