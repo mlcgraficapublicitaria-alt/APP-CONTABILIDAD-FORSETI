@@ -5,7 +5,7 @@ import { YearSelect } from "./year-select";
 import { SectionNav } from "./section-nav";
 import { ToolsNav } from "./tools-nav";
 import { ClientHoursEditor } from "./client-hours-editor";
-import { getDefaultMonthLabel, MONTHS_2026, SECTIONS } from "./navigation";
+import { getDefaultMonthLabel, getMonthsForYear, getYearFromMonth, isSupportedMonth, MONTH_NAMES, SECTIONS, SUPPORTED_EXERCISES } from "./navigation";
 import { hasValidSession } from "@/lib/auth";
 import { getDashboardData } from "@/lib/sheets";
 
@@ -460,11 +460,11 @@ function AnnualResultIcon({ current, previous }: { current: string; previous?: s
 
 function getAccumulatedSavingsUntilMonth(entries: Array<{ month: string; savings: string }>, selectedMonth: string) {
   const selectedMonthName = selectedMonth.split(" ")[0] ?? selectedMonth;
-  const selectedMonthIndex = MONTHS_2026.findIndex((month) => month.startsWith(selectedMonthName));
+  const selectedMonthIndex = MONTH_NAMES.findIndex((month) => month === selectedMonthName);
   const entriesUntilMonth =
     selectedMonthIndex >= 0
       ? entries.filter((entry) => {
-          const entryMonthIndex = MONTHS_2026.findIndex((month) => month.startsWith(entry.month));
+          const entryMonthIndex = MONTH_NAMES.findIndex((month) => month === entry.month);
           return entryMonthIndex >= 0 && entryMonthIndex <= selectedMonthIndex;
         })
       : entries;
@@ -816,7 +816,7 @@ function AnnualIncomeHistoryCard({
 
 function getSelectedMonth(month?: string) {
   const normalizedMonth = month?.toUpperCase();
-  return MONTHS_2026.find((item) => item === normalizedMonth) ?? getDefaultMonthLabel();
+  return normalizedMonth && isSupportedMonth(normalizedMonth) ? normalizedMonth : getDefaultMonthLabel();
 }
 
 function getSelectedSection(section?: string) {
@@ -842,7 +842,7 @@ export default async function Home({ searchParams }: HomeProps) {
   const selectedMonth = getSelectedMonth(params?.mes);
   const selectedSection = getSelectedSection(params?.seccion);
   const data = await getDashboardData(selectedMonth);
-  const annualYears = Array.from(new Set([...data.annualIncomeHistory.map((item) => item.year), data.annualSavingsSummary.year]))
+  const annualYears = Array.from(new Set([...data.annualIncomeHistory.map((item) => item.year), data.annualSavingsSummary.year, ...SUPPORTED_EXERCISES.map(String)])).sort((a, b) => Number(b) - Number(a))
     .filter(Boolean)
     .sort((a, b) => Number(b) - Number(a));
   const selectedYear = annualYears.includes(params?.ano ?? "") ? params?.ano ?? annualYears[0] : annualYears[0] ?? data.annualSavingsSummary.year;
@@ -929,7 +929,7 @@ export default async function Home({ searchParams }: HomeProps) {
         <section className="sticky top-0 z-30 -mx-6 flex flex-col gap-4 border-b border-white/10 bg-[#0b1020]/95 px-6 py-4 shadow-[0_14px_30px_rgba(0,0,0,0.22)] backdrop-blur lg:flex-row lg:items-end lg:justify-between">
           <SectionNav sections={SECTIONS} selectedMonth={selectedMonth} />
 
-          {selectedSection === "historial" ? <YearSelect years={annualYears} selectedYear={selectedYear} selectedMonth={selectedMonth} section="historial" /> : selectedSection === "mes" ? <MonthSelect months={MONTHS_2026} selectedMonth={selectedMonth} section="mes" /> : null}
+          {selectedSection === "historial" ? <YearSelect years={annualYears} selectedYear={selectedYear} selectedMonth={selectedMonth} section="historial" /> : selectedSection === "mes" ? <MonthSelect months={getMonthsForYear(getYearFromMonth(selectedMonth) ?? 2027)} selectedMonth={selectedMonth} section="mes" /> : null}
         </section>
 
         {selectedSection === "mes" ? (

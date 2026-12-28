@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { loadHoursTableAction, saveHoursTableAction } from "./hours-editor-actions";
-import { MONTHS_2026 } from "./navigation";
+import { getMonthsForYear, getYearFromMonth } from "./navigation";
 import type { SheetHoursTable } from "@/lib/forseti-hours-editor";
 
 type ClientHoursEditorProps = {
@@ -303,7 +303,7 @@ export function ClientHoursEditor({ client, month, actual, hours, monthlyTotalBi
                     disabled={isPending}
                     className="h-9 rounded-lg border border-white/10 bg-slate-950 px-2 text-xs font-medium text-white outline-none transition focus:border-cyan-300 disabled:opacity-60"
                   >
-                    {MONTHS_2026.map((item) => (
+                    {getMonthsForYear(getYearFromMonth(month) ?? 2027).map((item) => (
                       <option key={item} value={item}>
                         {item}
                       </option>

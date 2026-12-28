@@ -754,34 +754,33 @@ function findAnnualIncomeHistory(rows: string[][]) {
 
 async function findAnnualIncomeHistoryWithNetWithPasivos(rows: string[][]) {
   const history = findAnnualIncomeHistory(rows);
-  const year = "2026";
-  const currentYear = history.find((item) => item.year === year);
 
-  if (!currentYear) return history;
+  // Recalculate every exercise discovered in the annual register. This keeps
+  // historic reports intact and also makes a newly opened 2027 tab visible as
+  // soon as it contains monthly data; no year is privileged here.
+  for (const currentYear of history) {
+    const entries = (
+      await Promise.all(
+        MONTH_NAMES.map(async (monthName) => {
+          const value = await getMonthlyNetWithPasivos(`${monthName} ${currentYear.year}`);
+          return value ? { month: monthName, value } : null;
+        }),
+      )
+    ).filter((item): item is { month: string; value: string } => item !== null);
 
-  const entries = (
-    await Promise.all(
-      MONTH_NAMES.map(async (monthName) => {
-        const value = await getMonthlyNetWithPasivos(`${monthName} ${year}`);
+    if (entries.length === 0) continue;
 
-        return value ? { month: monthName, value } : null;
-      }),
-    )
-  ).filter((item): item is { month: string; value: string } => item !== null);
-
-  if (entries.length === 0) return history;
-
-  const total = entries.reduce((sum, entry) => sum + parseMoney(entry.value), 0);
-  const average = entries.length > 0 ? total / entries.length : 0;
-  const previousYear = history.find((item) => item.year === String(Number(year) - 1));
-  const previousTotal = previousYear ? parseMoney(previousYear.total) : 0;
-  const previousAverage = previousYear ? parseMoney(previousYear.average) : 0;
-
-  currentYear.entries = entries;
-  currentYear.total = formatPassiveMoney(total);
-  currentYear.average = formatPassiveMoney(average);
-  currentYear.comparison = previousYear ? formatPassiveMoney(total - previousTotal) : currentYear.comparison;
-  currentYear.monthlyComparison = previousYear ? formatPassiveMoney(average - previousAverage) : currentYear.monthlyComparison;
+    const total = entries.reduce((sum, entry) => sum + parseMoney(entry.value), 0);
+    const average = total / entries.length;
+    const previousYear = history.find((item) => item.year === String(Number(currentYear.year) - 1));
+    currentYear.entries = entries;
+    currentYear.total = formatPassiveMoney(total);
+    currentYear.average = formatPassiveMoney(average);
+    if (previousYear) {
+      currentYear.comparison = formatPassiveMoney(total - parseMoney(previousYear.total));
+      currentYear.monthlyComparison = formatPassiveMoney(average - parseMoney(previousYear.average));
+    }
+  }
 
   return history;
 }

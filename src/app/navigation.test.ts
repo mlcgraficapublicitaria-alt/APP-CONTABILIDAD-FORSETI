@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { TOOLS } from "./navigation";
+import { getDefaultMonthLabel, getMonthsForYear, isSupportedMonth, SUPPORTED_MONTHS, TOOLS } from "./navigation";
+
+describe("calendario de ejercicios", () => {
+  it("preserva 2026 y abre el calendario completo de 2027", () => {
+    expect(getMonthsForYear(2026)).toHaveLength(12);
+    expect(getMonthsForYear(2027)).toEqual(expect.arrayContaining(["ENERO 2027", "DICIEMBRE 2027"]));
+    expect(SUPPORTED_MONTHS).toEqual(expect.arrayContaining(["ENERO 2026", "DICIEMBRE 2026", "ENERO 2027", "DICIEMBRE 2027"]));
+  });
+
+  it("acepta solo meses de ejercicios configurados y mantiene un mes por defecto", () => {
+    expect(isSupportedMonth("MARZO 2026")).toBe(true);
+    expect(isSupportedMonth("MARZO 2027")).toBe(true);
+    expect(isSupportedMonth("MARZO 2025")).toBe(false);
+    expect(isSupportedMonth(getDefaultMonthLabel())).toBe(true);
+  });
+});
+
 
 describe("integración del cierre trimestral en FORSETI", () => {
   it("lo publica dentro de HERRAMIENTAS con el nombre y ruta aprobados", () => {

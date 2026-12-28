@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { getDefaultMonthLabel, MONTHS_2026 } from "@/app/navigation";
+import { getDefaultMonthLabel, SUPPORTED_MONTHS } from "@/app/navigation";
 import { applyHoursAction, type AuditActionState } from "./actions";
 
 const initialState: AuditActionState = {};
@@ -171,7 +171,7 @@ export function HoursAuditClient() {
           <label className="block">
             <span className="text-sm font-medium text-zinc-200">Mes</span>
             <select name="month" defaultValue={defaultMonth} className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-slate-950/70 px-4 text-sm text-white outline-none">
-              {MONTHS_2026.map((month) => (
+              {SUPPORTED_MONTHS.map((month) => (
                 <option key={month} value={month}>
                   {month}
                 </option>
@@ -239,7 +239,7 @@ export function HoursAuditClient() {
             <span className="text-sm font-medium text-zinc-200">Sheet destino</span>
             <input
               readOnly
-              value="HORAS TRABAJO 2026 - FORSETI"
+              value="Hoja de horas del ejercicio seleccionado"
               className="mt-2 h-11 w-full rounded-lg border border-white/10 bg-slate-950/70 px-4 text-sm text-zinc-200 outline-none"
             />
           </label>

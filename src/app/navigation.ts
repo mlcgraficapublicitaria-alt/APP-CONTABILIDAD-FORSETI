@@ -1,32 +1,30 @@
-﻿export const MONTHS_2026 = [
-  "ENERO 2026",
-  "FEBRERO 2026",
-  "MARZO 2026",
-  "ABRIL 2026",
-  "MAYO 2026",
-  "JUNIO 2026",
-  "JULIO 2026",
-  "AGOSTO 2026",
-  "SEPTIEMBRE 2026",
-  "OCTUBRE 2026",
-  "NOVIEMBRE 2026",
-  "DICIEMBRE 2026",
-];
+﻿export const MONTH_NAMES = [
+  "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+  "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
+] as const;
 
-const MONTH_NAMES = [
-  "ENERO",
-  "FEBRERO",
-  "MARZO",
-  "ABRIL",
-  "MAYO",
-  "JUNIO",
-  "JULIO",
-  "AGOSTO",
-  "SEPTIEMBRE",
-  "OCTUBRE",
-  "NOVIEMBRE",
-  "DICIEMBRE",
-];
+// The calendar is deliberately generated instead of cloned year by year. Keep
+// historic exercises selectable while opening the next exercise without edits.
+export const SUPPORTED_EXERCISES = [2026, 2027] as const;
+
+export function getMonthsForYear(year: number | string) {
+  const normalizedYear = Number(year);
+  return MONTH_NAMES.map((month) => `${month} ${normalizedYear}`);
+}
+
+export const MONTHS_2026 = getMonthsForYear(2026);
+export const MONTHS_2027 = getMonthsForYear(2027);
+export const SUPPORTED_MONTHS = SUPPORTED_EXERCISES.flatMap(getMonthsForYear);
+
+export function getYearFromMonth(month: string) {
+  const year = Number(month.trim().split(/\s+/).at(-1));
+  return Number.isInteger(year) ? year : null;
+}
+
+export function isSupportedMonth(month: string) {
+  return SUPPORTED_MONTHS.includes(month.toUpperCase());
+}
+
 
 export function getCurrentMonthLabel() {
   const today = new Date();
@@ -35,7 +33,7 @@ export function getCurrentMonthLabel() {
 
 export function getDefaultMonthLabel() {
   const currentMonth = getCurrentMonthLabel();
-  return MONTHS_2026.find((month) => month === currentMonth) ?? currentMonth;
+  return isSupportedMonth(currentMonth) ? currentMonth : getMonthsForYear(SUPPORTED_EXERCISES.at(-1) ?? new Date().getFullYear())[0];
 }
 
 export const SECTIONS = [
@@ -56,7 +54,7 @@ export const TOOLS = [
     id: "horas-auditoria",
     label: "Auditoría de horas",
     title: "Comparador de horas",
-    description: "Revisar diferencias por día, tramos y total antes de aplicar cambios sobre HORAS TRABAJO 2026.",
+    description: "Revisar diferencias por día, tramos y total antes de aplicar cambios sobre la hoja de horas del ejercicio seleccionado.",
     href: "/forseti/horas-auditoria",
   },
   {

@@ -81,10 +81,10 @@ export default async function ForsetiHorasAuditoriaPage() {
                 Auditoría de horas
               </p>
               <h2 className="mt-2 text-3xl font-semibold text-white">
-                Comparar PDF mensual con HORAS TRABAJO 2026
+                Comparar PDF mensual con la hoja de horas del ejercicio seleccionado
               </h2>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-300">
-                Revisa diferencias por día, tramos y total antes de aplicar cambios en HORAS TRABAJO 2026.
+                Revisa diferencias por día, tramos y total antes de aplicar cambios en la hoja de horas del ejercicio seleccionado.
               </p>
             </div>
           </div>
