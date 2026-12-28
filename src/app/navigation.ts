@@ -22,9 +22,18 @@ export function getYearFromMonth(month: string) {
 }
 
 export function isSupportedMonth(month: string) {
-  return SUPPORTED_MONTHS.includes(month.toUpperCase());
+  return SUPPORTED_MONTHS.includes(month.trim().toUpperCase());
 }
 
+/**
+ * Canonicalise untrusted `mes` query values before any Sheets read.  A stale
+ * bookmark must resolve to a supported exercise instead of reaching SSR with
+ * an unsupported Google Sheets tab.
+ */
+export function resolveSupportedMonth(month?: string | null) {
+  const normalizedMonth = typeof month === "string" ? month.trim().toUpperCase() : "";
+  return isSupportedMonth(normalizedMonth) ? normalizedMonth : getDefaultMonthLabel();
+}
 
 export function getCurrentMonthLabel() {
   const today = new Date();

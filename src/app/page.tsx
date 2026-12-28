@@ -5,7 +5,7 @@ import { YearSelect } from "./year-select";
 import { SectionNav } from "./section-nav";
 import { ToolsNav } from "./tools-nav";
 import { ClientHoursEditor } from "./client-hours-editor";
-import { getDefaultMonthLabel, isSupportedMonth, MONTH_NAMES, SECTIONS, SUPPORTED_EXERCISES, SUPPORTED_MONTHS } from "./navigation";
+import { MONTH_NAMES, resolveSupportedMonth, SECTIONS, SUPPORTED_EXERCISES, SUPPORTED_MONTHS } from "./navigation";
 import { hasValidSession } from "@/lib/auth";
 import { getDashboardData } from "@/lib/sheets";
 
@@ -815,8 +815,7 @@ function AnnualIncomeHistoryCard({
 }
 
 function getSelectedMonth(month?: string) {
-  const normalizedMonth = month?.toUpperCase();
-  return normalizedMonth && isSupportedMonth(normalizedMonth) ? normalizedMonth : getDefaultMonthLabel();
+  return resolveSupportedMonth(month);
 }
 
 function getSelectedSection(section?: string) {
