@@ -1,5 +1,6 @@
-export const DEFAULT_SHEET_ID = "1C-4g6B4iiQzCuiWiDGi-YyTm1Tm5Z88bIrTOhlKSsQo";
-const SHEET_ID = DEFAULT_SHEET_ID;
+import { FORSETI_SHEET_IDS, getForsetiSheetId } from "./forseti-sheet-registry";
+
+export const DEFAULT_SHEET_ID = FORSETI_SHEET_IDS[2026];
 const MONTH_NAMES = [
   "ENERO",
   "FEBRERO",
@@ -213,7 +214,7 @@ export function parseSheetCsv(csv: string) {
   return rows.filter((items) => items.some((item) => item.length > 0));
 }
 
-export async function getPublicSheetRange(range: string, sheetId = SHEET_ID) {
+export async function getPublicSheetRange(range: string, sheetId: string = DEFAULT_SHEET_ID) {
   const separatorIndex = range.lastIndexOf("!");
   const sheet = range.slice(0, separatorIndex);
   const cells = range.slice(separatorIndex + 1);
@@ -231,8 +232,8 @@ export async function getPublicSheetRange(range: string, sheetId = SHEET_ID) {
   return parseSheetCsv(await res.text());
 }
 
-async function getRange(range: string) {
-  return getPublicSheetRange(range);
+async function getRange(range: string, sheetId: string) {
+  return getPublicSheetRange(range, sheetId);
 }
 
 function pick(row: string[] | undefined, index: number) {
@@ -380,8 +381,8 @@ function buildPassiveItem(range: string, row: string[]) {
   };
 }
 
-async function getPassiveTableItems(month: string) {
-  const rows = await getRange("INGRESOS_PASIVOS!A1:AZ140");
+async function getPassiveTableItems(month: string, sheetId: string) {
+  const rows = await getRange("INGRESOS_PASIVOS!A1:AZ140", sheetId);
   const items: DashboardData["pasivosDetalle"] = [];
 
   for (const row of rows) {
@@ -458,9 +459,9 @@ function findHostingPassiveItem(row: string[], month: string): DashboardData["pa
   return null;
 }
 
-async function getPassiveBreakdown(month: string, totalPassive: string) {
+async function getPassiveBreakdown(month: string, totalPassive: string, sheetId: string) {
   try {
-    const items = await getPassiveTableItems(month);
+    const items = await getPassiveTableItems(month, sheetId);
 
     return {
       note: `Desglose de pasivos mes de ${month}, filtrado por fecha de cobro o renovación cuando existe.`,
@@ -515,24 +516,24 @@ function findHoursPerDay(rows: string[][]) {
   return formatSeconds(Math.round(totalSeconds / dailySeconds.length));
 }
 
-async function getHoursPerDay(month: string, finance: string[][]) {
+async function getHoursPerDay(month: string, finance: string[][], sheetId: string) {
   const cell = HOURS_PER_DAY_CELLS[month];
 
   if (!cell) return findHoursPerDay(finance);
 
   try {
-    return formatTimeToMinutes(pick((await getRange(`${month}!${cell}:${cell}`))[0], 0));
+    return formatTimeToMinutes(pick((await getRange(`${month}!${cell}:${cell}`, sheetId))[0], 0));
   } catch {
     return findHoursPerDay(finance);
   }
 }
 
-async function getTotalFacturado(month: string, monthlyRows: string[][], fallback: string) {
+async function getTotalFacturado(month: string, monthlyRows: string[][], fallback: string, sheetId: string) {
   const cell = TOTAL_FACTURADO_CELLS[month];
 
   if (cell) {
     try {
-      const value = pick((await getRange(`${month}!${cell}:${cell}`))[0], 0);
+      const value = pick((await getRange(`${month}!${cell}:${cell}`, sheetId))[0], 0);
       if (value !== "—") return value;
     } catch {
       return fallback;
@@ -786,13 +787,14 @@ async function findAnnualIncomeHistoryWithNetWithPasivos(rows: string[][]) {
 }
 
 async function getMonthlyNetWithPasivos(month: string) {
+  const sheetId = getForsetiSheetId(month);
   try {
-    const finance = await getRange(`${month}!AA1:AZ90`);
+    const finance = await getRange(`${month}!AA1:AZ90`, sheetId);
     const netValues = findValuesBelowHeader(finance, "TOTAL INGRESOS NETOS");
     const totalNeto = netValues[0] ?? "—";
     const netoConPasivos = netValues[1] ?? totalNeto;
     const ingresosPasivos = subtractMoneyValues(netoConPasivos, totalNeto);
-    const pasivosBreakdown = await getPassiveBreakdown(month, ingresosPasivos);
+    const pasivosBreakdown = await getPassiveBreakdown(month, ingresosPasivos, sheetId);
     const listedPassiveAmount = sumPassiveItems(pasivosBreakdown.items);
     const passiveAmountFromSheet = parseMoneyOrNull(ingresosPasivos);
 
@@ -807,6 +809,7 @@ async function getMonthlyNetWithPasivos(month: string) {
 }
 
 export async function getDashboardData(month = DEFAULT_MONTH): Promise<DashboardData> {
+  const sheetId = getForsetiSheetId(month);
   let summary: string[][];
   let finance: string[][];
   let incomeSplit: string[][];
@@ -815,11 +818,11 @@ export async function getDashboardData(month = DEFAULT_MONTH): Promise<Dashboard
 
   try {
     [summary, finance, incomeSplit, annualIncomeHistoryRows, monthlyRows] = await Promise.all([
-      getRange(`${month}!A10:H80`),
-      getRange(`${month}!AA1:AZ90`),
-      getRange("REPARTO INGRESOS!A1:Z80"),
-      getRange("SEGUIMIENTO INGRESOS!A1:Z140"),
-      getRange(`${month}!A1:AV90`),
+      getRange(`${month}!A10:H80`, sheetId),
+      getRange(`${month}!AA1:AZ90`, sheetId),
+      getRange("REPARTO INGRESOS!A1:Z80", sheetId),
+      getRange("SEGUIMIENTO INGRESOS!A1:Z140", sheetId),
+      getRange(`${month}!A1:AV90`, sheetId),
     ]);
   } catch {
     return { ...demoDashboardData, month };
@@ -841,7 +844,7 @@ export async function getDashboardData(month = DEFAULT_MONTH): Promise<Dashboard
   const totalNeto = netValues[0] ?? "—";
   const netoConPasivos = netValues[1] ?? totalNeto;
   const ingresosPasivos = subtractMoneyValues(netoConPasivos, totalNeto);
-  const pasivosBreakdown = await getPassiveBreakdown(month, ingresosPasivos);
+  const pasivosBreakdown = await getPassiveBreakdown(month, ingresosPasivos, sheetId);
   const listedPassiveAmount = sumPassiveItems(pasivosBreakdown.items);
   const passiveAmountFromSheet = parseMoneyOrNull(ingresosPasivos);
   const displayIngresosPasivos =
@@ -853,7 +856,7 @@ export async function getDashboardData(month = DEFAULT_MONTH): Promise<Dashboard
       ? formatPassiveMoney((parseMoneyOrNull(totalNeto) ?? 0) + listedPassiveAmount)
       : netoConPasivos;
   const [totalFacturado, annualIncomeHistory] = await Promise.all([
-    getTotalFacturado(month, monthlyRows, pick(summaryTotalRow, 2)),
+    getTotalFacturado(month, monthlyRows, pick(summaryTotalRow, 2), sheetId),
     findAnnualIncomeHistoryWithNetWithPasivos(annualIncomeHistoryRows),
   ]);
 
@@ -861,7 +864,7 @@ export async function getDashboardData(month = DEFAULT_MONTH): Promise<Dashboard
     month,
     isDemoData: false,
     totalHours: pick(summaryTotalRow, 3),
-    hoursPerDay: await getHoursPerDay(month, finance),
+    hoursPerDay: await getHoursPerDay(month, finance, sheetId),
     totalFactura: totalFacturado,
     totalNeto,
     netoConPasivos: displayNetoConPasivos,

@@ -1,6 +1,7 @@
+import { getForsetiSheetId } from "./forseti-sheet-registry";
+
 import type { AuditClient, ClientBillingInfo, DayHours, WorkSegment } from "./forseti-hours-types";
 
-const SHEET_ID = "1C-4g6B4iiQzCuiWiDGi-YyTm1Tm5Z88bIrTOhlKSsQo";
 const SHEETS_READ_TIMEOUT_MS = 12_000;
 const DEFAULT_INVOICE_VAT_RATE = 21;
 const DEFAULT_INVOICE_IRPF_RATE = 15;
@@ -45,7 +46,7 @@ function parseCsv(csv: string) {
 }
 
 export async function getSheetRange(sheet: string, range: string) {
-  const url = new URL(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq`);
+  const url = new URL(`https://docs.google.com/spreadsheets/d/${getForsetiSheetId(sheet)}/gviz/tq`);
   url.searchParams.set("tqx", "out:csv");
   url.searchParams.set("sheet", sheet);
   url.searchParams.set("range", range);

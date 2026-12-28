@@ -1,7 +1,7 @@
 import { getGoogleAccessToken } from "./google-service-account";
 import { getSheetRange } from "./forseti-hours-sheet";
+import { getForsetiSheetId } from "./forseti-sheet-registry";
 
-const SHEET_ID = "1C-4g6B4iiQzCuiWiDGi-YyTm1Tm5Z88bIrTOhlKSsQo";
 const SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const HOURS_RANGE_START_ROW = 3;
 const HOURS_RANGE = "J3:AF90";
@@ -425,7 +425,7 @@ export async function updateEditableSheetHours(month: string, clientValue: strin
   const client = parseClient(clientValue);
   const config = getClientConfig(client, month);
   const token = await getGoogleAccessToken([SHEETS_SCOPE]);
-  const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values:batchUpdate`, {
+  const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${getForsetiSheetId(month)}/values:batchUpdate`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
